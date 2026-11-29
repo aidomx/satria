@@ -176,9 +176,6 @@ static bool loadEvents(const char *path, EvList *out) {
     } else line[got++] = (char)ch;
   }
   if (got) {
-    /* Baris terakhir tanpa '\n': buang '\r' sisa juga (sama seperti cabang '\n'),
-       agar `out.matches "^...$"` tidak gagal karena CR di Windows. */
-    while (got > 0 && line[got - 1] == '\r') got--;
     line[got] = '\0';
     Ev *e = evPush(out);
     if (e) evSplit(line, e);
@@ -190,17 +187,6 @@ static bool loadEvents(const char *path, EvList *out) {
 
 static void cleanupWorks(void) {
   if (!g_run || g_run->keep) return;
-  /* Tes gagal: pertahankan work dir (fixture, .satria, build, keluaran) agar bisa
-     diperiksa langsung dari artefak CI. Dihapus hanya bila tes lulus. */
-  if (g_run->fail > 0) {
-    for (int i = 0; i < g_run->works.count; i++) {
-      /* work.new mendaftarkan path yang sama lagi: lewati duplikat berurutan. */
-      if (i && strcmp(g_run->works.items[i], g_run->works.items[i - 1]) == 0) continue;
-      printf("  > work dipertahankan (gagal): %s\n", g_run->works.items[i]);
-    }
-    g_run->works.count = 0; /* cegah pemanggilan kedua (atexit) mencetak ulang */
-    return;
-  }
   for (int i = 0; i < g_run->works.count; i++) fsRemoveTree(g_run->works.items[i]);
 }
 
@@ -255,33 +241,6 @@ static void pass(Run *r, const char *clause) {
 static void fail(Run *r, const char *clause, const char *got, const char *want) {
   r->fail++;
   printf("FAIL: %s (dapat %s, harap %s)\n", clause, got, want);
-}
-
-/* Diagnostik: saat asersi out.* gagal, cetak cuplikan keluaran yang dibandingkan
-   (maks 40 baris, \r dan karakter non-cetak ditulis sebagai escape) agar log CI
-   memperlihatkan teks sebenarnya, bukan hanya "tidak cocok". */
-static void dumpOutSnippet(const char *path) {
-  size_t len = 0;
-  char *txt = dslReadFile(path, &len);
-  if (!txt) { printf("  | (keluaran tidak terbaca: %s)\n", path); return; }
-  int lines = 0;
-  printf("  | keluaran (%lu byte):\n", (unsigned long)len);
-  const char *p = txt;
-  while (*p && lines < 40) {
-    printf("  | ");
-    while (*p && *p != '\n' && lines >= 0) {
-      unsigned char c = (unsigned char)*p++;
-      if (c == '\r') printf("\\r");
-      else if (c == '\t') printf("\\t");
-      else if (c < 32 || c > 126) printf("\\x%02x", c);
-      else putchar(c);
-    }
-    if (*p == '\n') p++;
-    putchar('\n');
-    lines++;
-  }
-  if (*p) printf("  | ... (dipotong)\n");
-  free(txt);
 }
 
 /* Split argumen pada spasi/tab (seperti `read -r -a`, tanpa proses kutip). */
@@ -782,10 +741,8 @@ static void assertStmt(Run *r, const char *obj, const char *action, char *args,
       return;
     }
     if (hit) pass(r, clause);
-    else {
+    else
       fail(r, clause, strcmp(action, "matches") == 0 ? "tidak cocok" : "tidak ada", pat);
-      dumpOutSnippet(run->out);
-    }
     return;
   }
 
