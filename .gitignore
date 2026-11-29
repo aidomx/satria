@@ -13,6 +13,8 @@ problems/*
 !problems/15_10_2026_audit_v94_optimasi.md
 !problems/19_10_2026_startup.md
 !problems/19_11_2026_trace.md
+!problems/24_11_2026.md
+!problems/29_11_2026.md
 
 # List of completed tasks
 todos/*
@@ -20,6 +22,7 @@ todos/*
 !todos/2_10_2026.md
 !todos/4_11_2026_optimizer.md
 !todos/19_11_2026.md
+!todos/stabilitas.md
 
 # Archive storage
 archives/*
