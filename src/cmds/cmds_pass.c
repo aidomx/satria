@@ -474,10 +474,18 @@ int cmdsBuildPassCompile(int jobs, Config c, const char *buildfilePath, bool lib
     listAdd(&pendingObjHashes, oldHash);
   }
   profMark("decide");
-  if (headerTouched > 0)
+  /* Baris ringkasan header milik SATU pass saja: single-project (satu-satunya
+     pass) atau fase library workspace. Fase binary workspace menjalankan
+     decide lagi dengan rencana stat yang sama, sehingga tanpa gerbang ini
+     baris `Headers :` tercetak KEDUA kali setelah blok proyek sebelumnya
+     (slot fase binary tanpa heading `> Nama`, karena blok sudah dicetak fase
+     library — hitungannya pun sudah tidak dicetak, lihat
+     buildReportProjectCounts). */
+  bool headersInfo = !wsModeActive() || libOnly;
+  if (headersInfo && headerTouched > 0)
     printf("%s Headers : %d source(s) skipped (touched, content unchanged)\n", repPrefix(),
            headerTouched);
-  if (headerStale > 0)
+  if (headersInfo && headerStale > 0)
     printf("%s Headers : %d source(s) stale due to header change\n", repPrefix(), headerStale);
   total = pending.count;
   bool *pendingOk = calloc((size_t)(total > 0 ? total : 1), sizeof(bool));

@@ -34,6 +34,11 @@ pass compile:
   -> cek konten (`depsContentUpToDate`). Isi header sama = `Headers : N
   source(s) skipped (touched, content unchanged)`; isi berbeda = sumber
   masuk antrean kompilasi (`Headers : N source(s) stale due to header change`).
+  Baris ringkasan header dicetak oleh SATU pass: single-project atau fase
+  library workspace. Fase binary workspace menjalankan decide lagi dengan
+  rencana stat yang sama; mencetaknya di sana menghasilkan baris `Headers :`
+  kedua tanpa blok `> Nama` (blok sudah dicetak fase library). Gunakan
+  kondisi `!wsModeActive() || libOnly`.
   Header generated (`embedded.h`, `build/version.h`) yang berubah memaksa
   recompile penuh lewat jalur `embHeaderChanged`/`verHeaderChanged`.
 
