@@ -712,9 +712,10 @@ static void assertStmt(Run *r, const char *obj, const char *action, char *args,
 
   if (strcmp(obj, "file") == 0) {
     if (strcmp(action, "exists") == 0 || strcmp(action, "absent") == 0) {
-      char path[SATRIA_MAX_PATH];
+      char path[SATRIA_MAX_PATH], exe[SATRIA_MAX_PATH + 8];
       dslWPath(c, args, path, sizeof(path));
-      bool has = fsFileExists(path) || fsDirExists(path);
+      const char *p = dslExePath(NULL, path, exe, sizeof(exe));
+      bool has = fsFileExists(p) || fsDirExists(p);
       if (strcmp(action, "exists") == 0) {
         if (has) pass(r, clause);
         else fail(r, clause, "absen", args);
@@ -876,6 +877,7 @@ static void runStmt(Run *r, const char *action, char *args) {
 
   char *argv[512];
   int ac = 0;
+  char exeArg[SATRIA_MAX_PATH + 8];
   /* run.exec/run.execbg menjalankan program tes itu sendiri; build/cmd/bg
      adalah argumen untuk binary satria. */
   if (strcmp(action, "exec") != 0 && strcmp(action, "execbg") != 0) argv[ac++] = c->satria;
@@ -907,7 +909,8 @@ static void runStmt(Run *r, const char *action, char *args) {
   int first = 0;
   if (strcmp(action, "exec") == 0 || strcmp(action, "execbg") == 0) {
     if (n < 1) dieMsg(r, "run.%s butuh program", action);
-    argv[ac++] = tok[0];
+    /* Windows: bin/<nama> ditulis tes, file aktual bin/<nama>.exe. */
+    argv[ac++] = (char *)dslExePath(c->work, tok[0], exeArg, sizeof(exeArg));
     first = 1;
   } else if (strcmp(action, "bg") == 0) {
     if (n < 1) dieMsg(r, "run.bg butuh argumen");

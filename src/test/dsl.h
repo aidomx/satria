@@ -81,6 +81,10 @@ bool dslRegexText(const char *pattern, const char *text, size_t len);
 int dslRegexCount(const char *pattern, const char *text, size_t len);
 
 const char *dslWPath(DslCtx *c, const char *p, char *buf, size_t n);
+/* Windows: hasil link bernama <path>.exe. Path tes ditulis portabel tanpa
+   sufiks; bila <dir>/<path> tidak ada tetapi <dir>/<path>.exe ada, tulis
+   <path>.exe ke `out` (relatif seperti masukan). Di POSIX: salin apa adanya. */
+const char *dslExePath(const char *dir, const char *path, char *out, size_t n);
 char *dslReadFile(const char *path, size_t *lenOut);
 
 /* Catat kesalahan (printf-style); selalu return 1/2 sesuai kind. */

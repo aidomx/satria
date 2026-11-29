@@ -174,6 +174,32 @@ const char *dslWPath(DslCtx *c, const char *p, char *buf, size_t n) {
   return buf;
 }
 
+const char *dslExePath(const char *dir, const char *path, char *out, size_t n) {
+  copyStr(out, n, path);
+#ifdef _WIN32
+  /* Hanya kandidat tanpa ekstensi: bin/tool -> bin/tool.exe. */
+  const char *base = strrchr(path, '/');
+  base = base ? base + 1 : path;
+  if (strchr(base, '.')) return out;
+  char full[SATRIA_MAX_PATH * 2];
+  if (path[0] == '/')
+    snprintf(full, sizeof(full), "%s", path);
+  else if (dir && *dir)
+    snprintf(full, sizeof(full), "%s/%s", dir, path);
+  else
+    snprintf(full, sizeof(full), "%s", path);
+  if (fsFileExists(full) || fsDirExists(full)) return out;
+  size_t l = strlen(full);
+  if (l + 4 < sizeof(full)) {
+    memcpy(full + l, ".exe", 5);
+    if (fsFileExists(full)) snprintf(out, n, "%s.exe", path);
+  }
+#else
+  (void)dir;
+#endif
+  return out;
+}
+
 char *dslReadFile(const char *path, size_t *lenOut) {
   FILE *fp = fopen(path, "rb");
   if (!fp) return NULL;
@@ -839,7 +865,9 @@ static bool selBinary(DslCtx *c, const char *proj, char *out, size_t n) {
     buildfileValue(c, key, "=", name, sizeof(name));
   }
   if (!name[0]) snprintf(name, sizeof(name), "%s", proj);
-  snprintf(out, n, "bin/%s", name);
+  char raw[SATRIA_MAX_PATH];
+  snprintf(raw, sizeof(raw), "bin/%s", name);
+  dslExePath(c->work, raw, out, n); /* Windows: bin/<nama>.exe */
   return true;
 }
 
@@ -1331,9 +1359,10 @@ static char *predEval(DslCtx *c, const char *name, const char *args) {
   dslUnq(a2);
 
   if (strcmp(name, "exists") == 0) {
-    char path[SATRIA_MAX_PATH];
+    char path[SATRIA_MAX_PATH], exe[SATRIA_MAX_PATH + 8];
     dslWPath(c, a1, path, sizeof(path));
-    return dupS((fsFileExists(path) || fsDirExists(path)) ? "1" : "0");
+    const char *p = dslExePath(NULL, path, exe, sizeof(exe));
+    return dupS((fsFileExists(p) || fsDirExists(p)) ? "1" : "0");
   }
   if (strcmp(name, "dirname") == 0) {
     char *s = dupS(a1);

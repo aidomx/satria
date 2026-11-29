@@ -173,6 +173,12 @@ Kaidah penulisan:
 Label artefak per run: `out.<label>`, `rc.<label>`; `NO_COLOR=1` diekspor
 runtime sehingga `contains` aman dari SGR.
 
+Path binary tetap ditulis portabel tanpa sufiks (`bin/bade`). Di Windows/MSVC
+hasil link bernama `bin/bade.exe`, jadi selektor `project(p).binary`,
+`file.exists|file.absent`, dan `run.exec|run.execbg` mencoba `<path>.exe`
+bila `<path>` tidak ada (dan tidak ada ekstensi). Di POSIX path dipakai apa
+adanya, sehingga tes lama tidak perlu diubah.
+
 ## Ekspresi (L3)
 
 - **Selektor**: `project(p).source|sources|binary|dir|embedded|stamp|archive`
