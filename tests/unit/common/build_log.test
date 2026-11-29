@@ -1,9 +1,10 @@
 # Port build_log.sh: build.log default-off, `--log`/`log`, toggle lewat
 # konfigurasi (startup.state), warning, error build, dan no-op yang tidak
-# menulis ulang log.
+# menulis ulang log. POSIX: warning memakai `#warning` (GCC/Clang) dan
+# perbaikan sumber memakai `sed -i`.
 @suite workspace
 @fixture miniws
-@requires cold
+@requires cold posix
 @purpose "build.log: default off, --log, toggle konfigurasi, warning/error, no-op"
 
 work.new

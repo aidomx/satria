@@ -9,15 +9,17 @@
 #   - autocrlf: run hijau 08/11 (PASS=241 FAIL=0, miniws) membuktikan
 #     trace_src_sync & cmdhelp_crlf lulus dengan default runner.
 #
-# Ekspektasi setelah run 29/11/2026 (artefak: archives/ci):
-#   - Tes bertanda `@requires posix` — trace_summary, trace_summary_basic,
-#     background (proc.signal stop/cont) — berhenti sebagai PRE, bukan FAIL.
-#   - build_log (5): pesan GCC-only (`#warning`, format `error:`).
-#   - Masih diselidiki: background_watch, watcher_staging, report_artifact,
-#     cache_noop, p_meta_noop, trace_src_sync (checkout CRLF).
-#   - Jalur `.exe`, `run.exec` absolut, dan writer cache/report biner sudah
-#     diperbaiki; FAIL example/embed_getembed/router_noop/report.blob
-#     diharapkan hilang pada run berikutnya.
+# Ekspektasi setelah run 29/11/2026 (artefak: archives/ci, PASS=535 FAIL=17):
+#   - `@requires posix` — trace_summary, trace_summary_basic, background
+#     (proc.signal stop/cont), build_log (`#warning` + `sed -i`), dan
+#     embed_getembed (ekstraksi lewat shell POSIX) — PRE, bukan FAIL.
+#   - Fix gelombang ini: rekaman `background.startup` ditulis biner (CRLF
+#     membuat `out.matches ^startup$` gagal), `glob()` kini berfungsi di
+#     Windows (sebelumnya selalu 0), dan tes watcher tak lagi memakai
+#     `kill -0` (penanda hidup = berkas lock).
+#   - Masih diselidiki: watcher_staging (lock pasca-stop), report_artifact
+#     (`.satria-version changed`), cache_noop/p_meta_noop (edit isi sumber
+#     tidak membatalkan no-op), trace_src_sync (byte header generator).
 #
 # Runner: `bin/satria.exe test <suite>` — native subcommand (bukan
 # scripts/unit.sh lagi), jadi konsisten dengan CLI satria di Linux/macOS.

@@ -1,9 +1,11 @@
 # Port M1 dari embed_getembed.sh: codegen embedded sebagai satu-satunya
 # mekanisme — embedded.c/h/o, runtime getEmbed, touch-proof, rebuild isi arsip.
+# POSIX: badeExtractSystem membongkar arsip lewat `rm`/`mkdir -p`/`tar`
+# (system shell POSIX), jadi bagian ekstraksi tak bisa jalan di Windows.
 @suite workspace
 @fixture miniws
 @purpose "Embedded: codegen, getEmbed runtime, touch-proof, rebuild isi arsip"
-@requires cold
+@requires cold posix
 
 fixture.copy
 run.build as cold

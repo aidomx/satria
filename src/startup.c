@@ -65,7 +65,9 @@ bool startupRecordHas(void) { return g_recLen > 0; }
 
 void startupRecordSave(const char *path) {
   if (!path || !path[0]) return;
-  FILE *f = fopen(path, "w");
+  /* Mode biner: rekaman ini data yang di-replay apa adanya oleh `watch`.
+     Mode teks Windows menulis CRLF sehingga baris ber-anchor `$` gagal cocok. */
+  FILE *f = fopen(path, "wb");
   if (!f) return;
   fwrite(g_rec, 1, g_recLen, f);
   fclose(f);

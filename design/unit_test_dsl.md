@@ -194,7 +194,9 @@ executable relatif di `cwd` anak), jadi `bin/<nama>` tetap jalan di kedua OS.
 - **Predikat**: `exists(<path>)`, `contains(<label>,"teks")`,
   `matches(<label>,<regex>)`, `rc(<label>)`, `lines(<path>)`,
   `count(<path>,<pola>)`, `size(<path>)` (byte, mengikuti `wc -c`),
-  `changed(n)`, `unchanged(n)`, `same(a,b)`.
+  `glob(<pola>)` (jumlah path cocok; satu level direktori, `*`/`?`),
+  `changed(n)`, `unchanged(n)`, `same(a,b)`. Di Windows `glob()` memakai
+  pencocokan internal karena MSVC tidak menyediakan `glob()` POSIX.
 - **Pembanding**: `== != < > <= >= ~ !~`, `and or not`; ternary
   `<kondisi> ? <a> : <b>`.
 - **Interpolasi**: `{expr}` di argumen dan isi heredoc (untuk `@for`);

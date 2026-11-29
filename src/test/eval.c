@@ -1330,6 +1330,69 @@ static char *readRunOut(DslCtx *c, const char *label) {
   return dslReadFile(r->out, NULL);
 }
 
+#ifdef _WIN32
+/* MSVC tidak punya glob(): perluas satu level direktori sendiri. Cukup untuk
+   pola tes semacam `dist/<bintang>.tar.gz`; `*` dan `?` didukung. */
+static bool globNameMatch(const char *pat, const char *name) {
+  const char *p = pat, *n = name, *star = NULL, *mark = NULL;
+  while (*n) {
+    if (*p == '?' || *p == *n) {
+      p++;
+      n++;
+    } else if (*p == '*') {
+      star = ++p;
+      mark = n;
+    } else if (star) {
+      p = star;
+      n = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (*p == '*') p++;
+  return *p == '\0';
+}
+
+static const char *globBaseName(const char *path) {
+  const char *b = strrchr(path, '/');
+  const char *c = strrchr(path, '\\');
+  if (!b || (c && c > b)) b = c;
+  return b ? b + 1 : path;
+}
+
+static int globCountWin(const char *pattern) {
+  char dir[SATRIA_MAX_PATH];
+  const char *base = pattern;
+  const char *cut = NULL;
+  for (const char *p = pattern; *p; p++)
+    if (*p == '/' || *p == '\\') cut = p;
+  if (cut) {
+    if (cut == pattern) {
+      snprintf(dir, sizeof(dir), "/");
+    } else {
+      size_t n = (size_t)(cut - pattern);
+      if (n >= sizeof(dir)) return 0;
+      memcpy(dir, pattern, n);
+      dir[n] = '\0';
+    }
+    base = cut + 1;
+  } else {
+    snprintf(dir, sizeof(dir), ".");
+  }
+  if (!strpbrk(base, "*?")) return fsFileExists(pattern) ? 1 : 0;
+  List dirs = {0}, files = {0};
+  fsListDir(dir, &dirs, &files);
+  int cnt = 0;
+  for (int i = 0; i < files.count; i++)
+    if (globNameMatch(base, globBaseName(files.items[i]))) cnt++;
+  for (int i = 0; i < dirs.count; i++)
+    if (globNameMatch(base, globBaseName(dirs.items[i]))) cnt++;
+  listFree(&dirs);
+  listFree(&files);
+  return cnt;
+}
+#endif
+
 static int countFilesRec(const char *dir) {
   List dirs = {0}, files = {0};
   fsListDir(dir, &dirs, &files);
@@ -1477,9 +1540,11 @@ static char *predEval(DslCtx *c, const char *name, const char *args) {
   }
   if (strcmp(name, "glob") == 0) {
     int cnt = 0;
-#ifndef _WIN32
     char full[SATRIA_MAX_PATH];
     dslWPath(c, a1, full, sizeof(full));
+#ifdef _WIN32
+    cnt = globCountWin(full);
+#else
     glob_t g;
     memset(&g, 0, sizeof(g));
     if (glob(full, 0, NULL, &g) == 0) cnt = (int)g.gl_pathc;

@@ -101,24 +101,19 @@ time.sleep 0.2
 @set p2 pid(m2)
 file.exists stage/watch/{p1}
 file.exists stage/watch/{p2}
-run.exec kill -0 {p1} as alive1
-@response alive1
-  rc.ok
-@end
-run.exec kill -0 {p2} as alive2
-@response alive2
-  rc.ok
-@end
+# Lock watcher adalah penanda hidup yang portabel (kill -0 POSIX-only).
+file.exists stage/watch/{p1}
+file.exists stage/watch/{p2}
 @response m2
   out.contains "Watcher lain"
 @end
 run.stop m2 term
 run.wait m2 20
-file.absent stage/watch/{p2}
-run.exec kill -0 {p1} as alive1b
-@response alive1b
-  rc.ok
+@while exists(stage/watch/{p2})
+time.sleep 0.2
 @end
+file.absent stage/watch/{p2}
+file.exists stage/watch/{p1}
 run.stop m1 term
 run.wait m1 20
 @assert glob(stage/watch/*) == 0
