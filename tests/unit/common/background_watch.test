@@ -2,6 +2,7 @@
 @fixture miniws
 @requires cold
 @purpose "Background + watch: spawn, startup direkam, watch saat berjalan, ditolak setelah selesai"
+@keep
 
 # port subset background.sh (bagian yang terekspresikan DSL):
 # SIGSTOP/kalibrasi tidak memungkinkan di sini — watch dipasang segera
