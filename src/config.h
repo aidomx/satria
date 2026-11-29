@@ -261,6 +261,13 @@ typedef struct {
    */
   PackConfig pack;
 
+  /* Section `release.*` di Buildfile single-project (design/release.md
+     revisi 2). PackConfig di atas dipakai bersama: release memakai engine
+     dan kunci yang sama. Flag ini hanya menandai bahwa default release
+     (artefak binary + library) perlu diisi saat finalisasi; tidak ikut
+     diserialisasi karena setelah finalisasi daftar files sudah konkret. */
+  bool releaseSection;
+
   /*
    * embedded: entri bernama yang asetnya diarsipkan dan di-embed ke binary
    * (Buildfile: embedded). Generik — project yang menentukan apa yang
@@ -346,5 +353,23 @@ int sfxTarget(const char *name);
  * (cmdsPackOnlyProject) — pola sama dengan wsModeSet/wsModeActive. */
 void cliDevSet(bool on);
 bool cliDevActive(void);
+
+/* ---- override release single-project (`satria release -- key=value`) ----
+ * Seperti workspace, pasangan key=value menimpa setting release.* hanya
+ * untuk run ini dan tidak ditulis ke cache/Buildfile. Disimpan sebagai
+ * string milik Bootstrap (bebas setelah run). */
+void cliReleaseOverrideSet(const char *sel);
+const char *cliReleaseOverride(void);
+/* ---- mode perintah release single-project ----
+ * `satria release` selalu berjalan di foreground: artefak paket adalah
+ * hasil perintah itu sendiri, jadi menjalankannya sebagai child background
+ * (Buildfile `background = true`) akan menelan satu-satunya balasan dan
+ * mengembalikan rc 0 sebelum pekerjaan selesai. */
+void cliReleaseCmdSet(bool on);
+bool cliReleaseCmdActive(void);
+/* Isi default release single-project: artefak binary + library bila
+ * release.files tidak disebut, lalu name/version/output/deb prefix.
+ * Dipanggil configFinalize (section release.* ada) dan jalur override CLI. */
+void configReleaseDefaults(Config *c);
 
 #endif /* SATRIA_V0_1_0_CONFIG_H */

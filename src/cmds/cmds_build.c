@@ -575,15 +575,23 @@ int cmdBuildEx(int jobs, const char *buildfilePath, bool libOnly) {
      entri `build.state` di .satria/caches/fingerprint.cache, fase library di
      .satria/caches/lib.cache — no-op `satria -w` tidak membayar loadConfig +
      fingerprint + decide penuh per proyek. */
-  bool fastOk = wsModeActive() ? wsFastStateValid(buildfilePath, libOnly)
-                               : cmdsFastStateValid(buildfilePath, libOnly);
+  /* Override release (`release -- key=value`) harus selalu melewati gerbang
+     no-op: output paket bisa berbeda walau semua input build sama, dan
+     snapshot fast-state tidak merekam nilai override. */
+  bool releaseOverride = !wsModeActive() && cliReleaseOverride() && *cliReleaseOverride();
+  bool fastOk = !releaseOverride &&
+                (wsModeActive() ? wsFastStateValid(buildfilePath, libOnly)
+                                : cmdsFastStateValid(buildfilePath, libOnly));
   profMark("fast-gate");
   if (fastOk) return 0; /* no-op: detail sudah dicetak fast-state */
   /* `background = true` (design/background.md §2): spawn HANYA bila build
      ini benar-benar mengerjakan sesuatu — run no-op (router opts.cache +
      fast-state) sudah keluar di atas dengan laporan no-op di terminal, tanpa
      child dan tanpa output kosong. Child (bgIsChild) melewati jalur ini. */
-  if (!wsModeActive()) {
+  /* `satria release` tidak pernah di-background: yang dicari user adalah
+     artefak paketnya, dan child terpisah membuat perintah selesai tanpa
+     satu pun baris balasan. */
+  if (!wsModeActive() && !cliReleaseCmdActive()) {
     /* Startup (cold) TIDAK dicetak induk — hanya direkam untuk `satria watch`
        (bgMaybeSpawnSingle / bgStartupRecord). */
     int start = bgMaybeSpawnSingle(buildfilePath);

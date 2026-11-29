@@ -22,6 +22,69 @@ static bool cliDev = false;
 void cliDevSet(bool on) { cliDev = on; }
 bool cliDevActive(void) { return cliDev; }
 
+/* ---- override release single-project — lihat komentar API di config.h ---- */
+static bool cliReleaseCmd = false;
+void cliReleaseCmdSet(bool on) { cliReleaseCmd = on; }
+bool cliReleaseCmdActive(void) { return cliReleaseCmd; }
+
+static const char *cliReleaseSel = NULL;
+void cliReleaseOverrideSet(const char *sel) { cliReleaseSel = sel; }
+const char *cliReleaseOverride(void) { return cliReleaseSel; }
+
+/* Nama artefak library mengikuti cmdsLibStaticPath/cmdsLibSharedPath. */
+static void releaseLibEntry(const Config *c, bool shared, char *out, size_t n) {
+#ifdef _WIN32
+  if (shared || compilerIsMSVC(c))
+    snprintf(out, n, "%s/%s.%s", c->outLibDir, c->outLibName, shared ? "dll" : "lib");
+  else
+    snprintf(out, n, "%s/lib%s.a", c->outLibDir, c->outLibName);
+#elif defined(__APPLE__)
+  (void)c;
+  if (shared)
+    snprintf(out, n, "%s/lib%s.dylib", c->outLibDir, c->outLibName);
+  else
+    snprintf(out, n, "%s/lib%s.a", c->outLibDir, c->outLibName);
+#else
+  (void)c;
+  snprintf(out, n, "%s/lib%s.%s", c->outLibDir, c->outLibName, shared ? "so" : "a");
+#endif
+}
+
+void configReleaseDefaults(Config *c) {
+  if (!c) return;
+  c->pack.requested = true;
+
+  /* Tanpa release.files: isi paket = artefak proyek (design/release.md
+     §3) — binary output + library proyek bila dibangun. Proyek kemasan
+     murni tidak punya artefak build, jadi tidak ada entri default. */
+  if (c->pack.files.count == 0) {
+    if (c->binary && c->outBinaryName[0]) {
+      char entry[SATRIA_MAX_PATH * 2];
+      snprintf(entry, sizeof(entry), "%s/%s", c->outBinaryDir, c->outBinaryName);
+      listAdd(&c->pack.files, entry);
+    }
+    if (c->libRequested && c->outLibName[0]) {
+      char entry[SATRIA_MAX_PATH * 2];
+      if (c->libStatic) {
+        releaseLibEntry(c, false, entry, sizeof(entry));
+        listAdd(&c->pack.files, entry);
+      }
+      if (c->libShared) {
+        releaseLibEntry(c, true, entry, sizeof(entry));
+        listAdd(&c->pack.files, entry);
+      }
+    }
+  }
+
+  if (!c->pack.name[0])
+    copyStr(c->pack.name, sizeof(c->pack.name), c->outBinaryName);
+  if (!c->pack.version[0]) copyStr(c->pack.version, sizeof(c->pack.version), "0.0.0");
+  if (!c->pack.output[0])
+    copyStr(c->pack.output, sizeof(c->pack.output), "dist/{name}-v{version}.tar.gz");
+  if (!c->pack.debInstallPrefix[0])
+    copyStr(c->pack.debInstallPrefix, sizeof(c->pack.debInstallPrefix), "/usr/local");
+}
+
 /* true bila salah satu entri sources memuat source .cpp — dipakai untuk
    default bahasa C++ (std, compiler, linker). Dipanggil SEBELUM
    configFinalize menambahkan default "src", jadi di sini belum ada
@@ -326,6 +389,10 @@ void configFinalize(Config *c) {
     }
   }
   if (!c->outBinaryName[0]) copyStr(c->outBinaryName, sizeof(c->outBinaryName), "satria");
+
+  /* Section release.* single-project: engine sama dengan pack, tetapi
+     default isi paket = artefak build proyek (bukan "pack.files kosong"). */
+  if (c->releaseSection) configReleaseDefaults(c);
 
   /* pack: nilai default + penanda proyek pengemasan. Key yang hanya
      mengisi metadata (name/version/deb.*) tidak mengaktifkan pack —

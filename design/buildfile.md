@@ -128,9 +128,11 @@ lama); gcc lalu mengeluh `-std=c++17 is valid for C++/ObjC++ but not for C`.
   relatif root workspace.
 - Eksekusi: `satria -w` (semua, hormati depends_on) / `satria -w <nama>`
   (selektif, tetap menarik dependensi).
-- Paket distribusi: SATU paket workspace lewat section `release.*`
-  (key identik `pack.*`). Sintaks revisi 1 (`releases = a, b`) sudah
-  dihapus dan ditolak dengan pesan migrasi. Lihat [release.md](release.md).
+- Paket distribusi: SATU paket per root lewat section `release.*`
+  (key identik `pack.*`) — WsBuildfile pada mode workspace, Buildfile
+  pada mode satu-proyek (`satria release`). Sintaks revisi 1
+  (`releases = a, b`) sudah dihapus dan ditolak dengan pesan migrasi.
+  Lihat [release.md](release.md).
 
 ## Lintas konfigurasi (`-xf` / `-xcf`)
 
@@ -161,7 +163,8 @@ Isi `.satria/` (root workspace pada mode workspace):
 | `compile_commands.cache/.blob` | sidik CompDB agar isi identik tidak ditulis ulang |
 | `report.blob` | data laporan build terakhir |
 
-- `cfg/config_cache.c` memakai **versi 16** (terakhir: `release.files`/`pack.files` multi-baris).
+- `cfg/config_cache.c` memakai **versi 18** (terakhir: default files release
+  single-project; v17: `release.files`/`pack.files` multi-baris + extension).
   Cache hit bila Buildfile & kondisi terkait tak berubah → skip parse penuh;
   seluruh `Config` diserialisasi (sejak v6 termasuk `PackConfig`).
 - `sources.cache` sengaja tidak menyimpan pemilik proyek: pemetaan

@@ -19,12 +19,13 @@
 
 #define CONFIG_CACHE_MAGIC "SATRIACFG1"
 /* Versi format startup.state: naikkan tiap mengubah layout Config.
+   18: release single-project (default files diturunkan saat finalisasi)
    17: extension (Config + EmbeddedEntry)
    14: pack.optimize (release.optimize)
    13: background (design/background.md)
    12: embedded.key + embedded.type (design/embedded.md)
    11: ... 10: defines + suffix flags/library/headers/std */
-#define CONFIG_CACHE_VERSION 17u /* +extension (arsip/embed non-C) */
+#define CONFIG_CACHE_VERSION 18u /* +release single-project defaults */
 #define CONFIG_CACHE_DIR ".satria"
 #define CONFIG_CACHE_FILE "startup.state"
 

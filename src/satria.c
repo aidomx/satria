@@ -245,7 +245,8 @@ int satriaRun(int argc, const char *argv[]) {
      (design/workspace_v1.md aturan 1 & 5). `-g compdb` ikut tercakup (ada
      di jalur CMD_BUILD); proyek standalone di luar workspace tidak
      terpengaruh. */
-  if ((bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN) && memberCwdRejected()) {
+  if ((bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN || bs.cmd == CMD_RELEASE) &&
+      memberCwdRejected()) {
     rc = 2;
     goto done;
   }
@@ -286,12 +287,27 @@ int satriaRun(int argc, const char *argv[]) {
     }
     break;
 
-  case CMD_RELEASE: /* tanpa -w ditolak di bawah */
-    fprintf(stderr,
-            "satria: release memerlukan mode workspace (pakai 'satria -w release' atau "
-            "'satria -w release -- version=1.0')\n");
-    rc = 2;
+  case CMD_RELEASE: {
+    /* Mode satu-proyek: build + release proyek (design/release.md revisi 2).
+       Section release.* sudah dibaca parser Buildfile; `-- key=value` hanya
+       menimpa setting tersebut untuk run ini. */
+    if (bs.dev) {
+      fprintf(stderr,
+              "satria: --dev mengabaikan release, tidak berlaku bersama 'release' atau selektor '-- key=value'\n");
+      rc = 2;
+      break;
+    }
+    char *relSel = bootstrapJoinSelector(&bs);
+    if (!relSel && bs.ws_sel_argv) {
+      rc = 2;
+      break;
+    }
+    cliReleaseOverrideSet(relSel);
+    cliReleaseCmdSet(true);
+    rc = cmdBuild(bs.jobs, bs.buildfile);
+    if (relSel) free(relSel);
     break;
+  }
 
 
   case CMD_WATCH: /* `satria watch` — pantau build background satu-proyek (§3) */

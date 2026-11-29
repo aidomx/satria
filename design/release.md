@@ -122,6 +122,11 @@ Selektor `name=<project>` revisi 1 DIHAPUS — tidak ada lagi daftar
 release. `--` di mode workspace hanya menerima key=value yang menimpa
 setting release (name, version, target->format, ...).
 
+`satria release` selalu berjalan di foreground, termasuk saat Buildfile
+menyetel `background = true`: artefak paket adalah hasil perintah itu
+sendiri, jadi child background akan menelan satu-satunya balasan dan
+mengembalikan rc 0 sebelum pekerjaan selesai.
+
 ---
 
 ## 4a. `--dev` — mode pengembangan tanpa release

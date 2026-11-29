@@ -31,6 +31,7 @@ satria bench [--workspace] [-f key=value ...]  Benchmark in C (see: help bench)
 satria -w                Build all projects in workspace (WsBuildfile)
 satria -w <name>         Build <name> and its dependencies
 satria -w <name> --with-cdeps  ...plus its cdeps providers (see: help workspace)
+satria release [-- key=value]  Build + package a single-project release
 satria -w release [-- key=value]  Build + package the workspace release
 satria watch [--full]   Monitor a background build (see: help watch)
 satria -w watch [--full]  Same for a workspace background build
@@ -249,7 +250,13 @@ check with `satria watch` (see: help watch).
 ---endclean
 
 ---release
-Release commands (workspace)
+Release commands (single project + workspace)
+
+satria release                Build the project, then package its release
+                              (when release.* exists in Buildfile).
+satria release -- version=0.2.3
+                       Override release settings for this run
+                       (same key=value pairs as workspace release).
 
 satria -w                     Build, then package the workspace
                               release (when release.* exists).
@@ -268,15 +275,16 @@ satria --dev           Build development: skip the release pass
                        Useful to measure build cost while iterating.
 
 Releases are declared in one `release.*` section of
-WsBuildfile (same keys as pack.*):
+Buildfile or WsBuildfile (same keys as pack.*):
   release.name = rupa
   release.version = 0.2.2
   release.files = bin/rupa, ../bade/bin/bade
   release.output = dist/{name}-v{version}.tar.gz
   release.format = deb
 
-Without release.files the package contains the build artifacts of
-every project. Output goes to dist/ at the workspace root. The old
+Without release.files the package contains the project's binary and
+library (single project) or the build artifacts of every project
+(workspace). Output goes to dist/ at the project/workspace root. The old
 `releases = a, b` syntax is removed and rejected with a migration
 warning. Checksum sha256 is written next to the artifact when
 enabled.

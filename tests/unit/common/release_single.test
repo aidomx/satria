@@ -1,0 +1,75 @@
+# Single-project `satria release`: build + package dari section release.* di
+# Buildfile, default isi paket = artefak proyek, dan override `-- key=value`
+# hanya berlaku untuk run itu (tidak ditulis ke cache).
+@suite workspace
+@fixture miniws
+@requires cold
+@purpose "Release single-project: command berjalan, default files, override version"
+
+work.new release_single
+file.write Buildfile <<T
+use project
+
+sources = src
+release.name = solo
+release.version = 2.0.0
+release.checksum = sha256
+T
+file.write src/main.c <<T
+int main(void){return 0;}
+T
+
+run.cmd release -j2 as rel
+@response rel
+  rc.ok
+  out.contains "# Release"
+  out.matches "solo-v2\\.0\\.0\\.tar\\.gz"
+@end
+file.exists dist/solo-v2.0.0.tar.gz
+file.exists dist/solo-v2.0.0.tar.gz.sha256
+
+# Tanpa release.files: paket memuat artefak build proyek (binary).
+run.exec tar tzf dist/solo-v2.0.0.tar.gz as reltar
+@response reltar
+  rc.ok
+  out.contains "bin/"
+@end
+
+# Run kedua tanpa perubahan: no-op, paket tidak dibangun ulang.
+run.cmd release -j2 as relnoop
+@response relnoop
+  rc.ok
+  out.contains "Nothing to build"
+@end
+
+# Override version: gerbang no-op dilewati, output memakai versi override.
+run.cmd release -j2 -- version=2.0.1 as relover
+@response relover
+  rc.ok
+  out.not-contains "Nothing to build"
+  out.matches "solo-v2\\.0\\.1\\.tar\\.gz"
+@end
+file.exists dist/solo-v2.0.1.tar.gz
+
+# `background = true` tidak boleh mengalihkan `release` ke child: induk harus
+# menunggu dan mencetak laporan, bukan keluar senyap tanpa balasan.
+work.new release_bg
+file.write Buildfile <<T
+use project
+
+sources = src
+background = true
+release.name = bgrel
+release.version = 3.0.0
+T
+file.write src/main.c <<T
+int main(void){return 0;}
+T
+run.cmd release -j2 -- version=3.0.1 as relbg
+@response relbg
+  rc.ok
+  out.contains "# Release"
+  out.contains "bgrel-v3.0.1.tar.gz"
+  out.contains "Status     : Success"
+@end
+file.exists dist/bgrel-v3.0.1.tar.gz

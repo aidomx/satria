@@ -206,6 +206,7 @@ static void configApply(Config *c, const char *section, const char *sub, const c
       packApply(c, key, value);
     }
     c->pack.requested = true;
+    c->releaseSection = true;
     return;
   }
 
@@ -500,13 +501,82 @@ static void filesContAppend(char *buf, size_t n, size_t *len, const char *item) 
   }
 }
 
+/* Nama release single-project: aturan sama dengan wsValidName. */
+static bool releaseNameValid(const char *s) {
+  if (!s || !*s) return false;
+  for (const char *p = s; *p; p++) {
+    char ch = *p;
+    bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+              (ch >= '0' && ch <= '9') || ch == '_' || ch == '-';
+    if (!ok) return false;
+  }
+  return true;
+}
+
+/* Terapkan `satria release -- key=value[,key=value...]` ke Config yang sudah
+   difinalisasi. Override hanya untuk run ini: dipanggil SETELAH cache ditulis
+   (jalur parse) atau sesudah cache dimuat, jadi tidak pernah dipersistenkan. */
+static bool releaseOverrideApply(Config *c) {
+  const char *sel = cliReleaseOverride();
+  if (!sel || !*sel) return true;
+
+  /* Satu run bisa memuat Config lebih dari sekali (peek background lalu
+     build); pesan validasi cukup sekali, dan run tetap gagal. */
+  static bool warned = false;
+  const char *p = sel;
+  while (*p) {
+    char pair[1024];
+    const char *comma = strchr(p, ',');
+    size_t len = comma ? (size_t)(comma - p) : strlen(p);
+    if (len == 0 || len >= sizeof(pair)) {
+      if (!warned) fprintf(stderr, "satria: release: override tidak valid\n");
+      warned = true;
+      return false;
+    }
+    memcpy(pair, p, len);
+    pair[len] = '\0';
+    char *eq = strchr(pair, '=');
+    if (!eq) {
+      if (!warned)
+        fprintf(stderr,
+                "satria: release: override '%s' tidak valid (pakai key=value, mis. version=1.0)\n",
+                trim(pair));
+      warned = true;
+      return false;
+    }
+    *eq = '\0';
+    char *k = trim(pair);
+    char *v = trim(eq + 1);
+    const char *key = strcmp(k, "target") == 0 ? "format" : k;
+    if (strcmp(key, "format") == 0 && *v && strcmp(v, "tar") != 0 &&
+        strcmp(v, "deb") != 0 && strcmp(v, "none") != 0) {
+      if (!warned) fprintf(stderr, "satria: release: format '%s' tidak dikenal (tar, deb)\n", v);
+      warned = true;
+      return false;
+    }
+    if (strcmp(key, "name") == 0 && !releaseNameValid(v)) {
+      if (!warned) fprintf(stderr, "satria: release: nama release '%s' tidak valid\n", v);
+      warned = true;
+      return false;
+    }
+    if (strncmp(key, "deb.", 4) == 0)
+      packApplyDeb(c, key + 4, v);
+    else
+      packApply(c, key, v);
+    if (!comma) break;
+    p = comma + 1;
+  }
+  configReleaseDefaults(c);
+  return true;
+}
+
 bool loadConfigEx(Config *c, const char *path, bool cacheWrite) {
   char cachePath[SATRIA_MAX_PATH];
   cfgCachePathFor(path, cachePath, sizeof(cachePath));
 
   /* Cache validation only stats Buildfile; the Buildfile itself is not opened
      on a cache hit. */
-  if (cfgCacheLoad(c, path, cachePath)) return true;
+  if (cfgCacheLoad(c, path, cachePath)) return releaseOverrideApply(c);
 
   /* A corrupt/stale cache may have partially populated c before failing. */
   *c = configDefaults();
@@ -628,7 +698,8 @@ bool loadConfigEx(Config *c, const char *path, bool cacheWrite) {
   fclose(fp);
   configFinalize(c);
   if (cacheWrite) cfgCacheSave(c, path, cachePath);
-  return true;
+  /* Override CLI sengaja sesudah simpan cache: cache = konfigurasi dasar. */
+  return releaseOverrideApply(c);
 }
 
 bool loadConfig(Config *c, const char *path) { return loadConfigEx(c, path, true); }
