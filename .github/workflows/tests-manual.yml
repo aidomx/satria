@@ -20,6 +20,8 @@
 #   - Masih diselidiki: watcher_staging (lock pasca-stop), report_artifact
 #     (`.satria-version changed`), cache_noop/p_meta_noop (edit isi sumber
 #     tidak membatalkan no-op), trace_src_sync (byte header generator).
+#   - Python 3.12 dipasang eksplisit: `run.exec python3 meta_tools.py` dipakai
+#     p_meta_noop dan opts_sources_sync.
 #
 # Runner: `bin/satria.exe test <suite>` — native subcommand (bukan
 # scripts/unit.sh lagi), jadi konsisten dengan CLI satria di Linux/macOS.
@@ -74,6 +76,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      # p_meta_noop & opts_sources_sync memanggil `run.exec python3
+      # tests/unit/lib/meta_tools.py`; jangan bergantung pada PATH bawaan.
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pastikan perintah python3 tersedia
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1; then
+            python3 --version
+            exit 0
+          fi
+          py="$(command -v python)"
+          bindir="$RUNNER_TEMP/pybin"
+          mkdir -p "$bindir"
+          cp "$py" "$bindir/python3.exe"
+          echo "$(cygpath -w "$bindir")" >> "$GITHUB_PATH"
+          "$bindir/python3.exe" --version
 
       - name: Setup MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
