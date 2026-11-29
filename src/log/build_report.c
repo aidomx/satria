@@ -22,6 +22,19 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Penanda lintas-proses untuk catatan yang hanya boleh muncul sekali per run.
+   Workspace mem-fork satu proses per proyek, jadi flag di memori (R) tidak
+   cukup: anak-anak punya salinan sendiri. O_EXCL memastikan hanya satu anak
+   yang berhasil membuat penanda dan mencetak catatan. Dibersihkan di
+   buildReportBegin (induk, sebelum fork). Windows tidak mem-fork proyek
+   (selalu serial), jadi cukup flag R.verNoteDone. */
+#ifndef _WIN32
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+#define RB_VER_NOTE ".satria/.version-note"
+#endif
+
 /* ---- Model ---- */
 
 typedef struct {
@@ -68,6 +81,7 @@ static struct {
   int nBin, capBin;
   RepArt *rel;
   int nRel, capRel;
+  bool verNoteDone; /* catatan ".satria-version changed" sudah dicetak run ini */
 } R;
 
 /* Tumbuh array bertipe; false bila alokasi gagal (pemanggil melewati record). */
@@ -157,6 +171,11 @@ void buildReportBegin(void) {
   R.active = true;
   R.cur = -1;
   R.t0 = nowSeconds();
+  /* Sisa penanda catatan versi dari run sebelumnya (mis. run gagal/crash)
+     tidak boleh menekan catatan pada run ini. */
+#ifndef _WIN32
+  unlink(RB_VER_NOTE);
+#endif
 }
 
 bool buildReportActive(void) { return R.active; }
@@ -293,6 +312,22 @@ void buildReportNote(const char *fmt, ...) {
   printf("* %s\n", buf);
   RepProj *p = curProj();
   if (p) p->execNoted = true;
+}
+
+void buildReportNoteVersionChanged(void) {
+  if (!R.active || R.verNoteDone) return;
+#ifndef _WIN32
+  /* Sekali per run lintas proses (lihat RB_VER_NOTE). Bila penanda gagal
+     dibuat karena alasan lain (mis. .satria belum ada), tetap cetak: lebih
+     baik catatan muncul daripada hilang tanpa jejak. */
+  int fd = open(RB_VER_NOTE, O_WRONLY | O_CREAT | O_EXCL, 0644);
+  if (fd >= 0)
+    close(fd);
+  else if (errno == EEXIST)
+    return; /* proses lain sudah mencetak catatan run ini */
+#endif
+  R.verNoteDone = true;
+  buildReportNote(".satria-version changed -> recompiling all sources");
 }
 
 void buildReportCompileLine(int idx, int total, const char *tag, double secs,
@@ -541,12 +576,16 @@ void buildReportFinish(bool success) {
 /* Agregat blob LAST BUILD SUMMARY dari record EKSPLISIT (design §9) —
    bukan parsing teks: arsip/library yang dibuat ulang pada run ini,
    binary linked vs up-to-date, release created vs up-to-date. */
-bool buildReportAgg(int *nArch, int *nLibStatic, int *nLibShared, int *nBin,
-                    int *nBinUp, int *nRel, int *nRelUp) {
+bool buildReportAgg(int *nArch, int *nArchUp, int *nLibStatic, int *nLibShared,
+                    int *nBin, int *nBinUp, int *nRel, int *nRelUp) {
   if (!R.active) return false;
-  int ar = 0, ls = 0, lsh = 0, bn = 0, bu = 0, rl = 0, rlu = 0;
-  for (int i = 0; i < R.nArch; i++)
-    if (R.arch[i].st == REP_BUILT) ar++;
+  int ar = 0, aru = 0, ls = 0, lsh = 0, bn = 0, bu = 0, rl = 0, rlu = 0;
+  for (int i = 0; i < R.nArch; i++) {
+    if (R.arch[i].st == REP_BUILT)
+      ar++;
+    else if (R.arch[i].st == REP_CACHED)
+      aru++;
+  }
   for (int i = 0; i < R.nLib; i++) {
     if (R.lib[i].st != REP_BUILT) continue;
     const char *p = R.lib[i].path;
@@ -572,6 +611,7 @@ bool buildReportAgg(int *nArch, int *nLibStatic, int *nLibShared, int *nBin,
       rlu++;
   }
   if (nArch) *nArch = ar;
+  if (nArchUp) *nArchUp = aru;
   if (nLibStatic) *nLibStatic = ls;
   if (nLibShared) *nLibShared = lsh;
   if (nBin) *nBin = bn;
@@ -583,6 +623,9 @@ bool buildReportAgg(int *nArch, int *nLibStatic, int *nLibShared, int *nBin,
 
 void buildReportRelease(void) {
   if (!R.active) return;
+#ifndef _WIN32
+  unlink(RB_VER_NOTE); /* penanda catatan versi hanya untuk run ini */
+#endif
   for (int i = 0; i < R.nProj; i++) listFree(&R.proj[i].detail);
   free(R.arch);
   free(R.proj);

@@ -392,7 +392,7 @@ STATUS
 
 LAST BUILD SUMMARY
   Total time : 1.41s
-  Archives   : 1 created
+  Archives   : 1 created, 0 up-to-date
   Libraries  : 4 generated (2 static, 2 shared)
   Binaries   : 2 linked
   Releases   : 1 created  (bila fase release dijalankan)

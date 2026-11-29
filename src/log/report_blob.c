@@ -8,7 +8,7 @@
        > Cache valid: .satria/caches/fingerprint.cache
      LAST BUILD SUMMARY
        Total time : 1.41s
-       Archives   : 1 created
+       Archives   : 1 created, 0 up-to-date
        Libraries  : 4 generated (2 static, 2 shared)
         Binaries   : 2 linked
         Releases   : 1 created, 0 up-to-date  [hanya bila fase release dijalankan]
@@ -109,10 +109,10 @@ static void rbRelayLoop(int rd, int term, int file) {
    hanya bila build report aktif (pemilik lifecycle: cmdBuildEx / wsRunCore
    memanggil buildReportBegin sebelum reportBlobBegin). */
 static bool rbCondenseReport(FILE *out, double secs) {
-  int nArch = 0, nLibStatic = 0, nLibShared = 0, nBin = 0, nBinUp = 0, nRel = 0,
-      nRelUp = 0;
-  if (!buildReportAgg(&nArch, &nLibStatic, &nLibShared, &nBin, &nBinUp, &nRel,
-                      &nRelUp))
+  int nArch = 0, nArchUp = 0, nLibStatic = 0, nLibShared = 0, nBin = 0,
+      nBinUp = 0, nRel = 0, nRelUp = 0;
+  if (!buildReportAgg(&nArch, &nArchUp, &nLibStatic, &nLibShared, &nBin, &nBinUp,
+                      &nRel, &nRelUp))
     return false;
   int libs = nLibStatic + nLibShared;
   fprintf(out, "STATUS\n------\n");
@@ -127,7 +127,7 @@ static bool rbCondenseReport(FILE *out, double secs) {
     fprintf(out, "Datetime   : %s\n", when);
   }
   fprintf(out, "Total time : %.2fs\n", secs);
-  fprintf(out, "Archives   : %d created\n", nArch);
+  fprintf(out, "Archives   : %d created, %d up-to-date\n", nArch, nArchUp);
   fprintf(out, "Libraries  : %d generated (%d static, %d shared)\n", libs,
           nLibStatic, nLibShared);
   fprintf(out, "Binaries   : %d linked, %d up-to-date\n", nBin, nBinUp);

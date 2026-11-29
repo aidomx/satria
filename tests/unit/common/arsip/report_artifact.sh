@@ -26,11 +26,15 @@ cp -r "$MWS/." "$W/" || exit 2
 printf "flags = MMD, MP\n" >> "$W/WsBuildfile"
 cd "$W" || exit 2
 "$SAT" -j${UNIT_JOBS:-2} -w > c.txt 2>&1; check "ws: cold build" $?
+# Cold build tidak boleh mengklaim versi berubah hanya karena version.h belum ada.
+! grep -q "satria-version changed" c.txt; check "ws: cold build tanpa catatan versi palsu" $?
 [ -s .satria/report.blob ]; check "ws: report.blob terbentuk dan tidak kosong" $?
 grep -q "Status     : Success" .satria/report.blob; check "ws: report.blob berisi detail laporan" $?
 grep -q "^STATUS$" .satria/report.blob && grep -q "Cache valid *: .satria/caches/fingerprint.cache" .satria/report.blob
 check "ws: report.blob blok STATUS (format §10)" $?
 grep -q "^LAST BUILD SUMMARY$" .satria/report.blob && grep -q "Total time : " .satria/report.blob
+grep -q "Archives   : [0-9]* created, [0-9]* up-to-date" .satria/report.blob
+check "ws: report.blob baris Archives created/up-to-date" $?
 grep -q "Libraries  : [0-9]* generated" .satria/report.blob && grep -q "Binaries   : [0-9]* linked" .satria/report.blob
 check "ws: report.blob blok LAST BUILD SUMMARY agregat" $?
 [ -f .satria/artifact.cache ]; check "ws: artifact.cache terbentuk (§9)" $?
@@ -42,6 +46,15 @@ sline=$(grep -n "Status     : Success" n.txt | head -1 | cut -d: -f1)
 nline=$(grep -n "Nothing to build" n.txt | head -1 | cut -d: -f1)
 [ -n "$sline" ] && [ -n "$nline" ] && [ "$nline" -lt "$sline" ]
 check "ws: urutan output = STATUS dulu, ringkasan sesudah" $?
+
+# Perubahan .satria-version yang nyata: catatan "recompiling all sources"
+# muncul SEKALI per run, bukan sekali per proyek (workspace mem-fork proyek).
+printf 'v0.5.1\n' > .satria-version
+printf '\n/* bump versi */\n' >> core/src/core.c
+printf '\n/* bump versi */\n' >> bade/src/bade.c
+"$SAT" -j${UNIT_JOBS:-2} -w > vc.txt 2>&1; check "ws: build setelah versi berubah" $?
+[ "$(grep -c 'satria-version changed' vc.txt)" -eq 1 ]
+check "ws: catatan versi sekali per run (dua proyek)" $?
 
 # ===================== workspace + release: release + artifact =====================
 # Salinan miniws ditambahi konfigurasi release (fixture asli tidak diubah).

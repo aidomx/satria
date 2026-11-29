@@ -106,6 +106,11 @@ void buildReportProject(const char *name);
 void buildReportProjectNote(const char *name);
 /* Baris "* ..." pada blok proyek berjalan (mis. catatan embedded). */
 void buildReportNote(const char *fmt, ...);
+/* Catatan ".satria-version changed -> recompiling all sources", maksimal
+   sekali per run (workspace menjalankan beberapa proyek; tiap proyek bisa
+   mendeteksi header versinya sendiri berubah). Tanpa-opsi bila report tidak
+   aktif atau catatan sudah tercetak. */
+void buildReportNoteVersionChanged(void);
 /* Baris detail compile "[i/total] TAG X.XXs src" pada proyek berjalan. */
 void buildReportCompileLine(int idx, int total, const char *tag, double secs,
                             const char *src);
@@ -121,13 +126,13 @@ void buildReportFinish(bool success);
 
 /* Isi agregat untuk blob LAST BUILD SUMMARY (no-op) — SUMBER EKSPLISIT,
    bukan parsing teks log (design §9): nArch = arsip REP_BUILT ("created");
-   nLibStatic/nLibShared = library REP_BUILT per ekstensi (.a/.so);
-   nBin = REP_LINKED; nBinUp = REP_CACHED; nRel = release REP_BUILT
-   ("created"); nRelUp = REP_CACHED — sidecar checksum (size < 0) tidak
-   dihitung agar paket tidak dihitung ganda. Return false bila report tak
-   aktif. */
-bool buildReportAgg(int *nArch, int *nLibStatic, int *nLibShared, int *nBin,
-                    int *nBinUp, int *nRel, int *nRelUp);
+   nArchUp = arsip REP_CACHED ("up-to-date"); nLibStatic/nLibShared = library
+   REP_BUILT per ekstensi (.a/.so); nBin = REP_LINKED; nBinUp = REP_CACHED;
+   nRel = release REP_BUILT ("created"); nRelUp = REP_CACHED — sidecar
+   checksum (size < 0) tidak dihitung agar paket tidak dihitung ganda.
+   Return false bila report tak aktif. */
+bool buildReportAgg(int *nArch, int *nArchUp, int *nLibStatic, int *nLibShared,
+                    int *nBin, int *nBinUp, int *nRel, int *nRelUp);
 
 /* Bebaskan semua record. Aman dipanggil berkali-kali / setelah finish. */
 void buildReportRelease(void);

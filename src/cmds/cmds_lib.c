@@ -1859,8 +1859,10 @@ bool cmdsEmitVersionHeader(const Config *c, bool *changed) {
 
   /* lewati penulisan ulang bila tidak berubah agar mtime tetap stabil */
   char existing[192] = {0};
+  bool existed = false;
   FILE *ef = fopen(path, "rb");
   if (ef) {
+    existed = true;
     size_t en = fread(existing, 1, sizeof(existing) - 1, ef);
     fclose(ef);
     if (en == strlen(body) && memcmp(existing, body, en) == 0) return true;
@@ -1879,6 +1881,10 @@ bool cmdsEmitVersionHeader(const Config *c, bool *changed) {
   /* Header versi baru: invalidasi memo stat (validasi fast-state bisa sudah
      men-cache stamp lama sebelum terbitan ini). */
   cmdsStatMemoForget(path);
-  if (changed) *changed = true;
+  /* `changed` hanya untuk isi yang BERUBAH dari header sebelumnya. Header
+     yang belum ada (cold build / build dir dibersihkan) bukan perubahan
+     versi: objek memang belum ada, jadi tidak perlu recompile paksa dan
+     tidak boleh memunculkan pesan ".satria-version changed". */
+  if (changed) *changed = existed;
   return true;
 }

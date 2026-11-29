@@ -433,7 +433,7 @@ LAST BUILD SUMMARY
 ------------------
 Datetime   : 2026-11-01 14:04
 Total time : 31.13s
-Archives   : 0 created
+Archives   : 0 created, 0 up-to-date
 Libraries  : 0 generated (0 static, 0 shared)
 Binaries   : 1 linked, 0 up-to-date
 Releases   : 1 created, 0 up-to-date

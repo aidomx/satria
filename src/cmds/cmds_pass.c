@@ -356,7 +356,7 @@ int cmdsBuildPassCompile(int jobs, Config c, const char *buildfilePath, bool lib
   if (!wsModeActive()) buildReportProject("");
   if (embHeaderChanged || verHeaderChanged) {
     if (verHeaderChanged)
-      buildReportNote(".satria-version changed -> recompiling all sources");
+      buildReportNoteVersionChanged();
     else
       buildReportNote("Embedded config changed -> recompiling all sources");
     for (int i = 0; i < srcs.count; i++) {

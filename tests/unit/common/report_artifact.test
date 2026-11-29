@@ -18,6 +18,8 @@ run.build as cold
 @response cold
   rc.ok
 @end
+# Cold build tidak boleh mengklaim versi berubah hanya karena version.h belum ada.
+@assert count(.out.cold.txt, .satria-version changed) == 0
 file.exists .satria/report.blob
 @assert size(.satria/report.blob) > 0
 file.contains .satria/report.blob Status     : Success
@@ -25,6 +27,7 @@ file.contains .satria/report.blob ^STATUS$
 file.contains .satria/report.blob Cache valid *: .satria/caches/fingerprint.cache
 file.contains .satria/report.blob ^LAST BUILD SUMMARY$
 file.contains .satria/report.blob Total time :
+file.contains .satria/report.blob Archives   : [0-9]+ created, [0-9]+ up-to-date
 file.contains .satria/report.blob Libraries  : [0-9]* generated
 file.contains .satria/report.blob Binaries   : [0-9]* linked
 file.exists .satria/artifact.cache
@@ -42,6 +45,19 @@ file.write order.txt <<T
 {order}
 T
 file.contains order.txt 1
+
+# Perubahan .satria-version yang nyata: catatan "recompiling all sources"
+# muncul SEKALI per run, bukan sekali per proyek (workspace mem-fork proyek).
+file.write .satria-version <<T
+v0.5.1
+T
+file.append core/src/core.c /* bump versi */
+file.append bade/src/bade.c /* bump versi */
+run.build as verchg
+@response verchg
+  rc.ok
+@end
+@assert count(.out.verchg.txt, .satria-version changed) == 1
 
 # ===================== workspace + release: release + artifact =====================
 work.new report_artifact-2
