@@ -618,7 +618,7 @@ static bool csStageWrite(CsStore *st, const char *base) {
   char path[CS_STAGE_NAME_MAX];
   snprintf(path, sizeof(path), "%s/%s.%016llx.%s", CS_STAGE_DIR, g_stageToken,
            (unsigned long long)g_stageProj, base);
-  FILE *fp = fopen(path, "w");
+  FILE *fp = fopen(path, "wb"); /* data cache: hindari CRLF di Windows */
   if (!fp) return false;
   bool ok = true;
   CsNode **arr = malloc((st->count ? st->count : 1) * sizeof(CsNode *));
@@ -809,7 +809,7 @@ bool csCommit(CsStore *st) {
      hampir bersamaan (anak-anak fork pada akhir batch) — nama tetap membuat
      rename saling menimpa isi setengah jalan. */
  snprintf(tmp, sizeof(tmp), "%s.tmp%ld", st->path, CS_PID()); 
-  FILE *fp = fopen(tmp, "w");
+  FILE *fp = fopen(tmp, "wb"); /* data cache: hindari CRLF di Windows */
   if (!fp) {
     free(arr);
     return false;

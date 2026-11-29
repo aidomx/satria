@@ -78,7 +78,7 @@ static bool optsIntentWrite(uint64_t proj, bool libOnly, bool libRequested,
   char path[256];
   snprintf(path, sizeof(path), ".satria/router-stage/%s.route.%016llx",
            csStageToken(), (unsigned long long)proj);
-  FILE *f = fopen(path, "w");
+  FILE *f = fopen(path, "wb"); /* data, bukan teks: CRLF merusak parser di Windows */
   if (!f) return false;
   int ok = fprintf(f, "libOnly=%d lib=%d emb=%d\n", (int)libOnly, (int)libRequested,
                    (int)embed);

@@ -146,7 +146,7 @@ static bool rbSaveSummary(double secs) {
   char sum[sizeof(RB_TMP) + 8];
   snprintf(sum, sizeof(sum), "%s.sum", RB_TMP);
   bool wrote = false;
-  FILE *o = fopen(sum, "w");
+  FILE *o = fopen(sum, "wb"); /* ringkasan dicocokkan baris-per-baris: pakai LF */
   if (o) {
     wrote = rbCondenseReport(o, secs);
     if (fclose(o) != 0) wrote = false;

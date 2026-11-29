@@ -89,7 +89,7 @@ static bool artifactCacheSaveImpl(bool prune) {
   if (artList.n == 0) {
     if (fsFileExists(ARTIFACT_CACHE_FILE)) return true; /* run tanpa artefak: pertahankan */
     mkdirs(".satria");
-    FILE *f = fopen(ARTIFACT_CACHE_FILE, "w"); /* cold tanpa artefak: file kosong tetap ada */
+    FILE *f = fopen(ARTIFACT_CACHE_FILE, "wb"); /* cold tanpa artefak: file kosong tetap ada */
     if (!f) return false;
     fclose(f);
     return true;
