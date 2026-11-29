@@ -421,6 +421,16 @@ static bool winWaitPid(DWORD pid, DWORD timeout, DWORD *code) {
 }
 #endif
 
+/* Path mutlak: POSIX '/' atau (di Windows) prefiks drive/disklabel. */
+static bool pathIsAbsolute(const char *p) {
+  if (p[0] == '/' || p[0] == '\\') return true;
+#ifdef _WIN32
+  if (((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':')
+    return true;
+#endif
+  return false;
+}
+
 static int spawnWait(char *const argv[], const char *cwd, const char *outPath, int *pidOut,
                      bool background) {
 #ifdef _WIN32
@@ -935,8 +945,19 @@ static void runStmt(Run *r, const char *action, char *args) {
   int first = 0;
   if (strcmp(action, "exec") == 0 || strcmp(action, "execbg") == 0) {
     if (n < 1) dieMsg(r, "run.%s butuh program", action);
-    /* Windows: bin/<nama> ditulis tes, file aktual bin/<nama>.exe. */
-    argv[ac++] = (char *)dslExePath(c->work, tok[0], exeArg, sizeof(exeArg));
+    /* Windows: CreateProcessA tidak mencari program relatif di cwd anak,
+       jadi jalankan lewat path absolut. bin/<nama> ditulis tes, file aktual
+       bin/<nama>.exe: fallback sufiks ditangani dslExePath. */
+    char prog[SATRIA_MAX_PATH * 2];
+    const char *have = tok[0];
+    if (strchr(tok[0], '/') || strchr(tok[0], '\\')) {
+      if (!pathIsAbsolute(tok[0]))
+        snprintf(prog, sizeof(prog), "%s/%s", c->work, tok[0]);
+      else
+        snprintf(prog, sizeof(prog), "%s", tok[0]);
+      have = dslExePath(NULL, prog, exeArg, sizeof(exeArg));
+    }
+    argv[ac++] = (char *)have;
     first = 1;
   } else if (strcmp(action, "bg") == 0) {
     if (n < 1) dieMsg(r, "run.bg butuh argumen");
