@@ -23,6 +23,9 @@
 #   - Python 3.12 dipasang eksplisit: `run.exec python3 meta_tools.py` dipakai
 #     p_meta_noop dan opts_sources_sync.
 #
+# Saat gagal: artefak `unit-fixtures-msvc` berisi work dir tes yang gagal
+#   (`targets/*/t/*`: .satria, build, input) — `include-hidden-files` wajib
+#   agar `.satria` ikut. Ringkasan .satria juga dicetak di log job.
 # Runner: `bin/satria.exe test <suite>` — native subcommand (bukan
 # scripts/unit.sh lagi), jadi konsisten dengan CLI satria di Linux/macOS.
 name: Tests Manual (Windows/MSVC)
@@ -172,11 +175,50 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Ringkasan .satria tes gagal (di log job)
+        if: ${{ failure() && inputs.suite != '' }}
+        shell: bash
+        run: |
+          STAGE="$(cygpath -u '${{ steps.suite.outputs.stage }}')"
+          found=0
+          for w in "$STAGE"/targets/*/t/*; do
+            [ -d "$w" ] || continue
+            found=1
+            echo "::group::work gagal: $w"
+            if [ -d "$w/.satria" ]; then
+              (cd "$w/.satria" && find . -maxdepth 2 -printf '%10s  %p\n' 2>/dev/null | sort -k2 | head -200) || true
+              for k in startup.state sources.cache opts.cache report.blob; do
+                if [ -f "$w/.satria/$k" ]; then
+                  echo "--- .satria/$k (head -c 400, escape CR):"
+                  head -c 400 "$w/.satria/$k" | cat -v
+                  echo
+                fi
+              done
+            else
+              echo "(tidak ada .satria)"
+            fi
+            echo "::endgroup::"
+          done
+          [ "$found" -eq 1 ] || echo "tidak ada work dir gagal di $STAGE/targets"
+
+      - name: Upload fixture gagal (.satria, build, input; hanya saat gagal)
+        if: ${{ failure() && inputs.suite != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-fixtures-msvc
+          path: |
+            ${{ steps.suite.outputs.stage }}/targets/**/t/**
+            ${{ steps.suite.outputs.stage }}/targets/**/fixture/**
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload staging unit (hanya saat gagal)
         if: ${{ failure() && inputs.suite != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: unit-stage-debug
           path: ${{ steps.suite.outputs.stage }}/targets/**/log/**
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
