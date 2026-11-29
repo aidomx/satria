@@ -1,6 +1,6 @@
 @suite workspace
 @fixture miniws
-@requires cold
+@requires cold posix
 @purpose "satria trace: ringkasan, format gaya-strace, setara wc -l, raw, tracer"
 
 fixture.copy

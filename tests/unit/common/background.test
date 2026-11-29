@@ -6,7 +6,7 @@
 #   - PID hidup: build berikut & clean ditolak
 @suite workspace
 @fixture miniws
-@requires cold
+@requires cold posix
 @purpose "Background: spawn senyap, watch replay+status, tolak setelah selesai, PID hidup memblokir"
 
 # ============================= WORKSPACE =============================

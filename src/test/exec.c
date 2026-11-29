@@ -207,6 +207,32 @@ static void precondition(Run *r, const char *msg) {
   exit(3);
 }
 
+/* `@requires` berisi satu atau lebih syarat dipisah spasi/koma. Kelas run
+   (cold|snap) dicocokkan dengan UNIT_CLASS seperti sebelumnya; syarat
+   platform (posix|windows) yang tak terpenuhi melewati tes sebagai
+   PRECONDITION, bukan FAIL. */
+static void requiresCheck(Run *r, const char *spec) {
+  char buf[256];
+  copyStr(buf, sizeof(buf), spec ? spec : "");
+  char *save = NULL;
+  for (char *tok = strtok_r(buf, " ,\t", &save); tok;
+       tok = strtok_r(NULL, " ,\t", &save)) {
+    if (strcmp(tok, "cold") == 0 || strcmp(tok, "snap") == 0) {
+      const char *cls = getenv("UNIT_CLASS");
+      if (cls && *cls && strcmp(cls, tok) != 0)
+        dieMsg(r, "kelas tidak cocok: @requires %s, run %s", tok, cls);
+    } else if (strcmp(tok, "posix") == 0) {
+#ifdef _WIN32
+      precondition(r, "butuh POSIX");
+#endif
+    } else if (strcmp(tok, "windows") == 0) {
+#ifndef _WIN32
+      precondition(r, "butuh Windows");
+#endif
+    }
+  }
+}
+
 static void pass(Run *r, const char *clause) {
   r->pass++;
   printf("PASS: %s\n", clause);
@@ -1695,9 +1721,7 @@ static void execRange(Run *r, int start, int end) {
       } else if (strcmp(d, "purpose") == 0) {
         printf("# @purpose %s\n", e->b ? e->b : "");
       } else if (strcmp(d, "requires") == 0) {
-        const char *cls = getenv("UNIT_CLASS");
-        if (cls && *cls && strcmp(cls, e->b ? e->b : "") != 0)
-          dieMsg(r, "kelas tidak cocok: @requires %s, run %s", e->b, cls);
+        requiresCheck(r, e->b);
       } else if (strcmp(d, "keep") == 0) {
         r->keep = true;
         if (g_run) g_run->keep = true;

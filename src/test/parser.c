@@ -212,8 +212,23 @@ static void handleDirective(Parser *p, char *l) {
         return;
       }
     } else if (strcmp(d, "@requires") == 0) {
-      if (strcmp(rest, "cold") != 0 && strcmp(rest, "snap") != 0) {
-        errAt(p, p->line, "bentuk: @requires cold|snap");
+      /* Satu atau lebih syarat, dipisah spasi/koma: cold|snap (kelas run)
+         dan posix|windows (platform). */
+      char spec[128];
+      snprintf(spec, sizeof(spec), "%s", rest);
+      bool any = false;
+      char *save = NULL;
+      for (char *tok = strtok_r(spec, " ,\t", &save); tok;
+           tok = strtok_r(NULL, " ,\t", &save)) {
+        any = true;
+        if (strcmp(tok, "cold") != 0 && strcmp(tok, "snap") != 0 &&
+            strcmp(tok, "posix") != 0 && strcmp(tok, "windows") != 0) {
+          errAtf(p, p->line, "syarat @requires tak dikenal: %s", tok);
+          return;
+        }
+      }
+      if (!any) {
+        errAt(p, p->line, "bentuk: @requires cold|snap [posix|windows]");
         return;
       }
     } else if (strcmp(d, "@keep") == 0) {

@@ -725,7 +725,14 @@ execute_events() { # event TSV dari parser di stdin
           suite)    : ;;  # modes sudah dibaca main
           fixture)  FIX=$B ;;
           purpose)  echo "# @purpose $B" ;;
-          requires) [ -z "$UNIT_CLASS" ] || [ "$UNIT_CLASS" = "$B" ] || die "kelas tidak cocok: @requires $B, run $UNIT_CLASS" ;;
+          requires)
+            for _tok in $(printf '%s\n' "$B" | tr ',' ' '); do
+              case "$_tok" in
+                cold|snap) [ -z "$UNIT_CLASS" ] || [ "$UNIT_CLASS" = "$_tok" ] || die "kelas tidak cocok: @requires $_tok, run $UNIT_CLASS" ;;
+                posix) case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) precond "butuh POSIX" ;; esac ;;
+                windows) case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) precond "butuh Windows" ;; esac ;;
+              esac
+            done ;;
           keep)     KEEP=1 ;;
         esac ;;
       DIR)  dir_exec "$A" "$B" ;;

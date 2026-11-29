@@ -71,7 +71,15 @@ handle_directive() { # $1 = @kata, $2 = sisa argumen
         @suite|@fixture|@purpose)
           [ -n "$rest" ] || { err_at "$LINE" "$d memerlukan argumen"; return; } ;;
         @requires)
-          case "$rest" in cold|snap) ;; *) err_at "$LINE" "bentuk: @requires cold|snap"; return ;; esac ;;
+          _seen=0 _bad=
+          for _tok in $(printf '%s\n' "$rest" | tr ',' ' '); do
+            _seen=1
+            case "$_tok" in cold|snap|posix|windows) ;; *) _bad=$_tok ;; esac
+          done
+          if [ "$_seen" -eq 0 ]; then
+            err_at "$LINE" "bentuk: @requires cold|snap [posix|windows]"; return
+          fi
+          [ -z "$_bad" ] || { err_at "$LINE" "syarat @requires tak dikenal: $_bad"; return; } ;;
         @keep)
           [ -z "$rest" ] || { err_at "$LINE" "@keep tidak menerima argumen"; return; } ;;
       esac

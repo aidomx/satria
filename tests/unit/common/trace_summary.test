@@ -2,7 +2,7 @@
 # gaya-strace (total akses = wc -l; hitungan teratas = sort|uniq -c|sort -rn).
 @suite workspace
 @fixture miniws
-@requires cold
+@requires cold posix
 @purpose "satria trace: ringkasan, format, total akses, raw, tracer, paritas top"
 
 fixture.copy

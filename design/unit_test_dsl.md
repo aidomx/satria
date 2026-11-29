@@ -119,7 +119,7 @@ Kaidah penulisan:
 | `@suite <mode,…>` | `workspace`, `project`, atau keduanya | Dua mode = badan dieksekusi dua kali, dir kerja berakhiran `.workspace`/`.project`; `run.build` menyesuaikan mode (`-w` di workspace) |
 | `@fixture <nama>` | Salin `tests/<nama>` sebagai input | Tanpa `@fixture` = proyek authored lewat `file.write` |
 | `@purpose "<judul>"` | Judul tes, dicetak di header log | |
-| `@requires cold\|snap` | Deklarasi kelas; validasi silang `classes.conf` | Tidak cocok = run ditolak |
+| `@requires <syarat…>` | Syarat dipisah spasi/koma. `cold`/`snap` = kelas run (validasi silang `classes.conf`); `posix`/`windows` = platform. Kelas tak cocok = run ditolak; platform tak cocok = `PRECONDITION` (tes dilewati, dihitung PRE) | Contoh: `@requires cold posix` untuk tracer LD_PRELOAD dan `proc.signal stop/cont` |
 | `@keep` | Dir kerja disimpan saat FAIL (debug) | Default: dihapus otomatis (trap) |
 | `@include <path> [as <nama>]` | Sisip klausa dari berkas lain (setup bersama); dengan `as` → nilai `@return` fragmen tersimpan sebagai `{<nama>}` | Bukan `source` shell — yang disisip klausa DSL, bukan kode bash |
 | `@guard <ekspresi>` | Salah → `PRECONDITION <klausa>` rc 0 | Selain guard otomatis dari selektor |
@@ -177,7 +177,9 @@ Path binary tetap ditulis portabel tanpa sufiks (`bin/bade`). Di Windows/MSVC
 hasil link bernama `bin/bade.exe`, jadi selektor `project(p).binary`,
 `file.exists|file.absent`, dan `run.exec|run.execbg` mencoba `<path>.exe`
 bila `<path>` tidak ada (dan tidak ada ekstensi). Di POSIX path dipakai apa
-adanya, sehingga tes lama tidak perlu diubah.
+adanya, sehingga tes lama tidak perlu diubah. `run.exec|run.execbg` selalu
+mengoper path absolut ke program (Windows: `CreateProcessA` tidak mencari
+executable relatif di `cwd` anak), jadi `bin/<nama>` tetap jalan di kedua OS.
 
 ## Ekspresi (L3)
 
