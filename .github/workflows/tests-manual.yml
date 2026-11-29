@@ -9,11 +9,15 @@
 #   - autocrlf: run hijau 08/11 (PASS=241 FAIL=0, miniws) membuktikan
 #     trace_src_sync & cmdhelp_crlf lulus dengan default runner.
 #
-# Yang diharapkan GAGAL di Windows (jalur POSIX — jangan dianggap regresi):
-#   - trace_summary.sh → `satria trace` menolak (LD_PRELOAD/dlsym tidak ada).
-#   - build_resume.sh D (Ctrl+C rc 130) → semantik SIGINT tidak 1:1 di
-#     git-bash/Windows (dapat 0).
-#   - faststate_external_header.sh ("steady state is no-op").
+# Ekspektasi setelah run 29/11/2026 (artefak: archives/ci):
+#   - Tes bertanda `@requires posix` — trace_summary, trace_summary_basic,
+#     background (proc.signal stop/cont) — berhenti sebagai PRE, bukan FAIL.
+#   - build_log (5): pesan GCC-only (`#warning`, format `error:`).
+#   - Masih diselidiki: background_watch, watcher_staging, report_artifact,
+#     cache_noop, p_meta_noop, trace_src_sync (checkout CRLF).
+#   - Jalur `.exe`, `run.exec` absolut, dan writer cache/report biner sudah
+#     diperbaiki; FAIL example/embed_getembed/router_noop/report.blob
+#     diharapkan hilang pada run berikutnya.
 #
 # Runner: `bin/satria.exe test <suite>` — native subcommand (bukan
 # scripts/unit.sh lagi), jadi konsisten dengan CLI satria di Linux/macOS.
