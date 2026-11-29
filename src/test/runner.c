@@ -57,6 +57,15 @@ static HANDLE g_testJob;
 
 /* run.pid yang harus dihapus bila run background dihentikan. */
 static char g_runPidPath[XBUF];
+/* Thread-safe UTC conversion on both MSVC and POSIX. */
+static struct tm *testGmtime(const time_t *value, struct tm *out) {
+#ifdef _WIN32
+  return gmtime_s(out, value) == 0 ? out : NULL;
+#else
+  return gmtime_r(value, out);
+#endif
+}
+
 
 #ifndef _WIN32
 static void onBgSignal(int sig) {
@@ -928,7 +937,7 @@ static void writePlan(void) {
   joinPath(runenv, sizeof(runenv), g.logdir, "run.env");
   time_t now = time(NULL);
   struct tm tmv;
-  gmtime_r(&now, &tmv);
+  testGmtime(&now, &tmv);
   char stamp[64];
   strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &tmv);
   fp = fopen(runenv, "w");
@@ -1152,7 +1161,7 @@ static int runAll(void) {
     if (rf) {
       time_t now = time(NULL);
       struct tm tmv;
-      gmtime_r(&now, &tmv);
+      testGmtime(&now, &tmv);
       char stamp[64];
       strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &tmv);
       fprintf(rf, "RUN_ENDED=%s\nRUN_ELAPSED_MS=%lld\n", stamp, elapsed);

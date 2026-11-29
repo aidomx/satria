@@ -70,6 +70,15 @@ typedef struct {
 } Run;
 
 static Run *g_run;
+/* Thread-safe UTC conversion on both MSVC and POSIX. */
+static struct tm *testGmtime(const time_t *value, struct tm *out) {
+#ifdef _WIN32
+  return gmtime_s(out, value) == 0 ? out : NULL;
+#else
+  return gmtime_r(value, out);
+#endif
+}
+
 
 /* ==================== util ==================== */
 
@@ -1219,7 +1228,7 @@ static void stmtExec(Run *r, Ev *e, int *ip) {
       if (!name || !*name) return;
       time_t now = time(NULL);
       struct tm tm;
-      gmtime_r(&now, &tm);
+      testGmtime(&now, &tm);
       char buf[32];
       strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tm);
       dslVarSet(c, name, buf);
