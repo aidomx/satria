@@ -176,6 +176,9 @@ static bool loadEvents(const char *path, EvList *out) {
     } else line[got++] = (char)ch;
   }
   if (got) {
+    /* Baris terakhir tanpa '\n': buang '\r' sisa juga (sama seperti cabang '\n'),
+       agar `out.matches "^...$"` tidak gagal karena CR di Windows. */
+    while (got > 0 && line[got - 1] == '\r') got--;
     line[got] = '\0';
     Ev *e = evPush(out);
     if (e) evSplit(line, e);
