@@ -9,7 +9,7 @@
    → log per tes, timing.tsv, plan.tsv, run.env, ringkasan, pause/stop/resume.
 
    CLI: `satria test --run <target> [-j N] [-s tes[,tes...]] [-o log] [--clean]`.
-   Termasuk `-b` (fork+setsid), `-w/--watch`, dan kendali run native
+   Termasuk `-b` (proses detached lintas platform), `-w/--watch`, dan kendali run native
    `stop`/`pause`/`resume` (flag pause.flag, kill run tree, plan−timing). */
 
 #include "runner.h"
@@ -26,37 +26,45 @@
 #include "dsl.h"
 #include "watch.h"
 
-#if defined(_WIN32)
-
-int testRunnerMain(int argc, const char *const *argv, const char *root, const char *bin) {
-  (void)argc;
-  (void)argv;
-  (void)root;
-  (void)bin;
-  fprintf(stderr, "satria test --run: runner native hanya di POSIX.\n");
-  return 2;
-}
-
-#else
-
 #include <ctype.h>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <io.h>
+#include <process.h>
+#include <direct.h>
+#define pid_t int
+#define strdup _strdup
+#define unlink _unlink
+#define getpid _getpid
+#define access _access
+#define X_OK 0
+#define setenv(k,v,o) ((void)(o), _putenv_s((k),(v)))
+#define SIGTERM 15
+#define SIGINT 2
+#define SIGHUP 1
+#define SIGKILL 9
+static HANDLE g_testJob;
+#else
 #include <dirent.h>
 #include <fcntl.h>
-#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 #define XBUF (SATRIA_MAX_PATH * 2 + 512)
 
 /* run.pid yang harus dihapus bila run background dihentikan. */
 static char g_runPidPath[XBUF];
 
+#ifndef _WIN32
 static void onBgSignal(int sig) {
   if (g_runPidPath[0]) unlink(g_runPidPath);
   signal(sig, SIG_DFL);
-  kill(0, sig); /* ikut hentikan anak (tes) di process group yang sama */
+  kill(0, sig);
 }
+#endif
 
 typedef struct {
   char root[SATRIA_MAX_PATH];
@@ -87,6 +95,9 @@ typedef struct {
 
 static Ctx g;
 static FILE *g_log;
+#ifdef _WIN32
+static void runnerShellPath(const char *path, char *out, size_t cap);
+#endif
 
 /* ==================== util ==================== */
 
@@ -402,10 +413,17 @@ static void staging(void) {
   /* Wrapper -j untuk tes .sh lama (path binary + jobs). */
   joinPath(g.wrap, sizeof(g.wrap), g.t, "bin/satria-j");
   char wtext[XBUF + 128];
+#ifdef _WIN32
+  char shellPin[SATRIA_MAX_PATH * 2];
+  runnerShellPath(g.pin, shellPin, sizeof(shellPin));
+  snprintf(wtext, sizeof(wtext), "#!/bin/sh\nexec \"%s\" %s \"$@\"\n", shellPin, g.jobsArg);
+#else
   snprintf(wtext, sizeof(wtext), "#!/bin/sh\nexec \"%s\" %s \"$@\"\n", g.pin, g.jobsArg);
+#endif
   writeText(g.wrap, wtext);
   fsSetMode(g.wrap, 0755);
 
+#ifndef _WIN32
   /* Shim sleep: mencatat durasi tunggu per tes (work_ms = total - tunggu). */
   char shim[XBUF];
   joinPath(shim, sizeof(shim), g.stage, "shim");
@@ -426,7 +444,12 @@ static void staging(void) {
   snprintf(newPath, sizeof(newPath), "%s:%s", shim, oldPath ? oldPath : "/usr/bin:/bin");
   setenv("PATH", newPath, 1);
   setenv("UNIT_REAL_SLEEP", realSleep, 1);
+#endif
   joinPath(g.sleepLog, sizeof(g.sleepLog), g.logdir, "sleep.log");
+#ifdef _WIN32
+  FILE *sleepFile = fopen(g.sleepLog, "w");
+  if (sleepFile) fclose(sleepFile);
+#endif
   setenv("UNIT_SLEEP_LOG", g.sleepLog, 1);
   setenv("UNIT_JOBS", g.jobsArg + 2, 1);
 }
@@ -582,29 +605,127 @@ static void prepareFixture(void) {
   if (!fsDirExists(g.fix)) die("gagal menyalin fixture %s", g.target);
 }
 
+#ifdef _WIN32
+static char *runnerQuoteArg(const char *arg) {
+  size_t cap = strlen(arg) * 4 + 3;
+  char *out = malloc(cap), *d;
+  if (!out) return NULL;
+  d = out; *d++ = '"';
+  size_t bs = 0;
+  for (const char *p = arg;; p++) {
+    if (*p == '\\') { bs++; continue; }
+    if (*p == '"') {
+      for (size_t k = 0; k < bs * 2 + 1; k++) *d++ = '\\';
+      *d++ = '"'; bs = 0; continue;
+    }
+    if (!*p) { for (size_t k = 0; k < bs * 2; k++) *d++ = '\\'; break; }
+    for (size_t k = 0; k < bs; k++) *d++ = '\\';
+    bs = 0; *d++ = *p;
+  }
+  *d++ = '"'; *d = 0;
+  return out;
+}
+static void runnerShellPath(const char *path, char *out, size_t cap) {
+  if (isalpha((unsigned char)path[0]) && path[1] == ':' &&
+      (path[2] == '\\' || path[2] == '/')) {
+    size_t n = 0;
+    if (cap < 4) { if (cap) out[0] = 0; return; }
+    out[n++] = '/'; out[n++] = (char)tolower((unsigned char)path[0]); out[n++] = '/';
+    for (const char *p = path + 3; *p && n + 1 < cap; p++)
+      out[n++] = (*p == '\\') ? '/' : *p;
+    out[n] = 0;
+  } else copyStr(out, cap, path);
+}
+static char *runnerCommandLine(char *const argv[], bool shellPaths) {
+  size_t cap = 1;
+  for (int i = 0; argv[i]; i++) cap += strlen(argv[i]) * 4 + 4;
+  char *line = malloc(cap);
+  if (!line) return NULL;
+  line[0] = 0;
+  for (int i = 0; argv[i]; i++) {
+    char path[SATRIA_MAX_PATH * 2];
+    const char *arg = argv[i];
+    if (shellPaths && i > 0 && isalpha((unsigned char)arg[0]) && arg[1] == ':') {
+      runnerShellPath(arg, path, sizeof(path));
+      arg = path;
+    }
+    char *q = runnerQuoteArg(arg);
+    if (!q) { free(line); return NULL; }
+    if (i) strcat(line, " ");
+    strcat(line, q); free(q);
+  }
+  return line;
+}
+static bool runnerSpawnDetached(char *const argv[], const char *logPath, int *outPid) {
+  SECURITY_ATTRIBUTES sa;
+  sa.nLength = sizeof(sa); sa.lpSecurityDescriptor = NULL; sa.bInheritHandle = TRUE;
+  HANDLE log = CreateFileA(logPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                           &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+  HANDLE nul = CreateFileA("NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                           &sa, OPEN_EXISTING, 0, NULL);
+  if (log == INVALID_HANDLE_VALUE) { if (nul != INVALID_HANDLE_VALUE) CloseHandle(nul); return false; }
+  char *cmd = runnerCommandLine(argv, strcmp(argv[0], "sh") == 0 || strcmp(argv[0], "bash") == 0);
+  if (!cmd) { CloseHandle(log); if (nul != INVALID_HANDLE_VALUE) CloseHandle(nul); return false; }
+  STARTUPINFOA si; PROCESS_INFORMATION pi;
+  memset(&si, 0, sizeof(si)); memset(&pi, 0, sizeof(pi)); si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdInput = nul == INVALID_HANDLE_VALUE ? GetStdHandle(STD_INPUT_HANDLE) : nul;
+  si.hStdOutput = log; si.hStdError = log;
+  BOOL ok = CreateProcessA(NULL, cmd, NULL, NULL, TRUE,
+                           DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+                           NULL, NULL, &si, &pi);
+  free(cmd); CloseHandle(log); if (nul != INVALID_HANDLE_VALUE) CloseHandle(nul);
+  if (!ok) return false;
+  if (outPid) *outPid = (int)pi.dwProcessId;
+  CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+  return true;
+}
+#endif
+
 static int spawnCaptured(char *const argv[], const char *cwd, const char *logPath) {
+#ifdef _WIN32
+  STARTUPINFOA si; PROCESS_INFORMATION pi;
+  memset(&si, 0, sizeof(si)); memset(&pi, 0, sizeof(pi)); si.cb = sizeof(si);
+  SECURITY_ATTRIBUTES sa;
+  sa.nLength = sizeof(sa); sa.lpSecurityDescriptor = NULL; sa.bInheritHandle = TRUE;
+  HANDLE out = CreateFileA(logPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                           &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (out == INVALID_HANDLE_VALUE) die("gagal membuka log tes %s", logPath);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdOutput = out; si.hStdError = out; si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+  char *cmd = runnerCommandLine(argv, false);
+  if (!cmd) { CloseHandle(out); die("kehabisan memori saat menyusun command line"); }
+  BOOL ok = CreateProcessA(NULL, cmd, NULL, NULL, TRUE, CREATE_NEW_PROCESS_GROUP,
+                           NULL, cwd, &si, &pi);
+  free(cmd); CloseHandle(out);
+  if (!ok) die("CreateProcess gagal untuk %s (Windows error %lu)", argv[0], GetLastError());
+  if (g_testJob && !AssignProcessToJobObject(g_testJob, pi.hProcess)) {
+    DWORD err = GetLastError();
+    TerminateProcess(pi.hProcess, 2);
+    CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    die("gagal memasukkan proses tes ke Job Object (Windows error %lu)", err);
+  }
+  CloseHandle(pi.hThread);
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD code = 2; GetExitCodeProcess(pi.hProcess, &code); CloseHandle(pi.hProcess);
+  return (int)code;
+#else
   pid_t pid = fork();
   if (pid < 0) die("fork gagal: %s", strerror(errno));
   if (pid == 0) {
     if (cwd && chdir(cwd) != 0) _exit(126);
     int fd = open(logPath, O_CREAT | O_WRONLY | O_TRUNC, 0644);
     if (fd < 0) _exit(125);
-    dup2(fd, STDOUT_FILENO);
-    dup2(fd, STDERR_FILENO);
-    close(fd);
-    if (strchr(argv[0], '/'))
-      execv(argv[0], argv);
-    else
-      execvp(argv[0], argv);
+    dup2(fd, STDOUT_FILENO); dup2(fd, STDERR_FILENO); close(fd);
+    if (strchr(argv[0], '/')) execv(argv[0], argv); else execvp(argv[0], argv);
     _exit(127);
   }
   int st = 0;
-  while (waitpid(pid, &st, 0) < 0) {
-    if (errno != EINTR) die("waitpid gagal: %s", strerror(errno));
-  }
+  while (waitpid(pid, &st, 0) < 0) if (errno != EINTR) die("waitpid gagal: %s", strerror(errno));
   if (WIFEXITED(st)) return WEXITSTATUS(st);
   if (WIFSIGNALED(st)) return 128 + WTERMSIG(st);
   return 2;
+#endif
 }
 
 static void teeLog(const char *path) {
@@ -1059,8 +1180,21 @@ static int runAll(void) {
 
 /* ==================== CLI ==================== */
 
+static const char *runnerDefaultStage(char *out, size_t cap) {
+#ifdef _WIN32
+  const char *tmp = getenv("TEMP");
+  if (!tmp || !*tmp) tmp = ".";
+  snprintf(out, cap, "%s/satria-unit", tmp);
+  return out;
+#else
+  (void)out; (void)cap;
+  return "/tmp/satria-unit";
+#endif
+}
+
 static void absPath(const char *in, char *out, size_t n) {
-  if (in[0] == '/') {
+  if (in[0] == '/' || in[0] == '\\' ||
+      (isalpha((unsigned char)in[0]) && in[1] == ':')) {
     copyStr(out, n, in);
     return;
   }
@@ -1138,7 +1272,9 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
   if (!fsDirExists(g.target)) die("target tidak ditemukan: tests/%s", target);
 
   const char *stageEnv = getenv("UNIT_STAGE");
-  copyStr(g.stage, sizeof(g.stage), (stageEnv && *stageEnv) ? stageEnv : "/tmp/satria-unit");
+  char defaultStage[SATRIA_MAX_PATH];
+  copyStr(g.stage, sizeof(g.stage),
+          (stageEnv && *stageEnv) ? stageEnv : runnerDefaultStage(defaultStage, sizeof(defaultStage)));
   joinPath(g.t, sizeof(g.t), g.stage, "targets");
   tl = strlen(g.t);
   snprintf(g.t + tl, sizeof(g.t) - tl, "/%s", target);
@@ -1161,35 +1297,38 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
   char pidPath[XBUF];
   joinPath(pidPath, sizeof(pidPath), g.logdir, "run.pid");
   pid_t oldPid;
-  if (readPidFile(pidPath, &oldPid) && oldPid > 0 && oldPid != getpid() &&
-      kill(oldPid, 0) == 0)
-    die("run lain masih aktif pada target %s (PID %d). Hentikan dulu: kill %d", target,
-        (int)oldPid, (int)oldPid);
+  if (readPidFile(pidPath, &oldPid) && oldPid > 0 && oldPid != getpid() && procAlive(oldPid))
+    die("run lain masih aktif pada target %s (PID %d). Hentikan dulu: satria test stop %s",
+        target, (int)oldPid, target);
 
-  /* -b: parent memvalidasi lalu fork; anak menulis run.pid sendiri dan
-     melepas terminal (setsid), parent mencetak PID lalu keluar 0. */
-  if (bg && !getenv("UNIT_V1_CHILD")) {
-    pid_t pid = fork();
-    if (pid < 0) die("fork gagal: %s", strerror(errno));
-    if (pid > 0) {
-      char bgp[XBUF], txt[32];
-      joinPath(bgp, sizeof(bgp), g.logdir, "bg.pid");
-      snprintf(txt, sizeof(txt), "%d\n", (int)pid);
-      writeText(bgp, txt);
-      printf("Berjalan di background\n  PID : %d\n  Log : %s\n  Stop: kill %d\n", (int)pid,
-             g.log, (int)pid);
-      return 0;
-    }
-    setsid();
-    signal(SIGHUP, SIG_IGN);
-    int fd = open("/dev/null", O_RDWR);
-    if (fd >= 0) {
-      dup2(fd, STDIN_FILENO);
-      dup2(fd, STDOUT_FILENO);
-      dup2(fd, STDERR_FILENO);
-      if (fd > 2) close(fd);
-    }
+  /* -b: jalankan ulang runner sebagai proses detached lintas platform. */
+  if (bg) {
+    char **child = calloc((size_t)argc + 4, sizeof(char *));
+    if (!child) die("kehabisan memori untuk background runner");
+    int n = 0;
+    child[n++] = (char *)g.pin;
+    child[n++] = "test";
+    child[n++] = "--run";
+    for (int i = 0; i < argc; i++) if (strcmp(argv[i], "-b") != 0) child[n++] = (char *)argv[i];
+    child[n] = NULL;
+    int pid = 0;
     setenv("UNIT_V1_CHILD", "1", 1);
+#ifdef _WIN32
+    bool spawned = runnerSpawnDetached(child, g.log, &pid);
+#else
+    bool spawned = procSpawnDetached(child, g.log, &pid);
+#endif
+    setenv("UNIT_V1_CHILD", "", 1);
+    free(child);
+    if (!spawned) die("gagal menjalankan runner background");
+    char bgp[XBUF], txt[32];
+    joinPath(bgp, sizeof(bgp), g.logdir, "bg.pid");
+    snprintf(txt, sizeof(txt), "%d\n", pid);
+    writeText(bgp, txt);
+    printf("Berjalan di background\n  PID : %d\n  Log : %s\n  Stop: satria test stop %s\n",
+           pid, g.log, target);
+    listFree(&sel);
+    return 0;
   }
 
   g_log = fopen(g.log, "w");
@@ -1198,15 +1337,26 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
   char pidTxt[32];
   snprintf(pidTxt, sizeof(pidTxt), "%d\n", (int)getpid());
   writeText(pidPath, pidTxt);
-  if (bg) {
-    copyStr(g_runPidPath, sizeof(g_runPidPath), pidPath);
-    signal(SIGTERM, onBgSignal);
-    signal(SIGINT, onBgSignal);
-    signal(SIGHUP, onBgSignal);
+#ifdef _WIN32
+  g_testJob = CreateJobObjectA(NULL, NULL);
+  if (!g_testJob) die("gagal membuat Job Object (Windows error %lu)", GetLastError());
+  {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION ji;
+    memset(&ji, 0, sizeof(ji));
+    ji.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (!SetInformationJobObject(g_testJob, JobObjectExtendedLimitInformation, &ji, sizeof(ji)))
+      die("gagal mengatur Job Object (Windows error %lu)", GetLastError());
   }
+#endif
+#ifndef _WIN32
+  if (bg || getenv("UNIT_V1_CHILD")) {
+    copyStr(g_runPidPath, sizeof(g_runPidPath), pidPath);
+    signal(SIGTERM, onBgSignal); signal(SIGINT, onBgSignal); signal(SIGHUP, onBgSignal);
+  }
+#endif
 
   g.jobs = jobs;
-  g.bg = bg ? 1 : 0;
+  g.bg = (bg || getenv("UNIT_V1_CHILD")) ? 1 : 0;
   snprintf(g.jobsArg, sizeof(g.jobsArg), "-j%d", jobs);
   joinPath(g.fix, sizeof(g.fix), g.t, "fixture");
   joinPath(g.snapd, sizeof(g.snapd), g.t, "snap");
@@ -1238,6 +1388,9 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
   writePlan();
 
   int rc = runAll();
+#ifdef _WIN32
+  if (g_testJob) { CloseHandle(g_testJob); g_testJob = NULL; }
+#endif
   fsRemoveFile(pidPath);
   if (g_log) fclose(g_log);
   listFree(&g.cold);
@@ -1248,7 +1401,7 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
 
 /* ==================== kendali run: stop/pause/resume ==================== */
 
-static bool pidAlive(long pid) { return pid > 0 && kill((pid_t)pid, 0) == 0; }
+static bool pidAlive(long pid) { return pid > 0 && procAlive((int)pid); }
 
 static long pidInFile(const char *path) {
   pid_t p = 0;
@@ -1313,8 +1466,9 @@ int testRunnerControl(const char *mode, const char *target, const char *root) {
     return 1;
   }
   const char *st = getenv("UNIT_STAGE");
-  char stage[SATRIA_MAX_PATH];
-  copyStr(stage, sizeof(stage), (st && *st) ? st : "/tmp/satria-unit");
+  char stage[SATRIA_MAX_PATH], defaultStage[SATRIA_MAX_PATH];
+  copyStr(stage, sizeof(stage),
+          (st && *st) ? st : runnerDefaultStage(defaultStage, sizeof(defaultStage)));
   char tdir[XBUF], logdir[XBUF + 512];
   char pidp[XBUF + 1024], bgp[XBUF + 1024], flag[XBUF + 1024];
   snprintf(tdir, sizeof(tdir), "%s/targets/%s", stage, target);
@@ -1358,10 +1512,16 @@ int testRunnerControl(const char *mode, const char *target, const char *root) {
     remainingList(logdir, &rem);
     int nsisa = rem.count;
     listFree(&rem);
+#ifdef _WIN32
+    HANDLE ph = OpenProcess(PROCESS_TERMINATE, FALSE, (DWORD)rpid);
+    if (ph) { TerminateProcess(ph, 1); CloseHandle(ph); }
+    procSleepMs(200);
+#else
     killChildTree((pid_t)rpid);
     kill((pid_t)rpid, SIGTERM);
     usleep(200000);
     if (pidAlive(rpid)) kill((pid_t)rpid, SIGKILL);
+#endif
     unlink(pidp);
     unlink(bgp);
     char snapPid[XBUF + 64];
@@ -1428,5 +1588,3 @@ int testRunnerControl(const char *mode, const char *target, const char *root) {
   av[2] = csv;
   return testRunnerMain(3, av, root, binp);
 }
-
-#endif /* _WIN32 */

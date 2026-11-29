@@ -2,7 +2,7 @@
    tests/unit/lib/dsl.sh: action work/fixture/file/env/time/run/stage/text,
    blok @if/@for/@while/@response, @guard/@set/@get/@find/@include/@return,
    asersi, serta verdict PASS/FAIL/PRECONDITION dengan format yang sama.
-   Proses `run.*` di-spawn lewat fork+exec (tanpa shell). */
+   Proses `run.*` di-spawn tanpa shell melalui backend proses native tiap platform. */
 
 #include "dsl.h"
 
@@ -16,24 +16,33 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-
-#if defined(_WIN32)
-
-int testExecMain(int argc, const char *const *argv) {
-  (void)argc;
-  (void)argv;
-  fprintf(stderr, "satria test <file>: eksekutor DSL hanya di POSIX.\n");
-  return 2;
-}
-
-#else
-
-#include <fcntl.h>
 #include <sys/stat.h>
+
+#ifdef _WIN32
+#include <sys/utime.h>
+#include <windows.h>
+#include <tlhelp32.h>
+#include <io.h>
+#include <direct.h>
+#include <process.h>
+#define strdup _strdup
+#define chdir _chdir
+#define getpid _getpid
+#define setenv(k,v,o) ((void)(o), _putenv_s((k),(v)))
+#define unsetenv(k) _putenv_s((k), "")
+#define SIGINT 1
+#define SIGTERM 2
+#define SIGSTOP 3
+#define SIGCONT 4
+#define SIGKILL 5
+#else
+#include <utime.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <utime.h>
+#include <signal.h>
+#endif
 
 typedef struct {
   char *tag;
@@ -141,14 +150,26 @@ static bool loadEvents(const char *path, EvList *out) {
   }
   rewind(tf);
   char *line = NULL;
-  size_t cap = 0;
-  ssize_t got;
-  while ((got = getline(&line, &cap, tf)) >= 0) {
-    while (got > 0 && (line[got - 1] == '\n' || line[got - 1] == '\r')) line[--got] = '\0';
-    if (!got) continue;
+  size_t cap = 0, got = 0;
+  int ch;
+  while ((ch = fgetc(tf)) != EOF) {
+    if (got + 1 >= cap) {
+      size_t nc = cap ? cap * 2 : 256;
+      char *next = realloc(line, nc);
+      if (!next) { free(line); fclose(tf); return false; }
+      line = next; cap = nc;
+    }
+    if (ch == '\n') {
+      while (got > 0 && line[got - 1] == '\r') got--;
+      line[got] = '\0';
+      if (got) { Ev *e = evPush(out); if (!e) break; evSplit(line, e); }
+      got = 0;
+    } else line[got++] = (char)ch;
+  }
+  if (got) {
+    line[got] = '\0';
     Ev *e = evPush(out);
-    if (!e) break;
-    evSplit(line, e);
+    if (e) evSplit(line, e);
   }
   free(line);
   fclose(tf);
@@ -260,8 +281,151 @@ static DslRun *runAdd(Run *r, const char *label) {
 
 /* ==================== proses ==================== */
 
+#ifdef _WIN32
+typedef struct { DWORD pid; HANDLE process; } WinRunProcess;
+static WinRunProcess *g_winProcesses;
+static size_t g_winProcessCount, g_winProcessCap;
+
+static bool winTrackProcess(DWORD pid, HANDLE process) {
+  if (g_winProcessCount == g_winProcessCap) {
+    size_t cap = g_winProcessCap ? g_winProcessCap * 2 : 8;
+    WinRunProcess *next = realloc(g_winProcesses, cap * sizeof(*next));
+    if (!next) return false;
+    g_winProcesses = next;
+    g_winProcessCap = cap;
+  }
+  g_winProcesses[g_winProcessCount++] = (WinRunProcess){pid, process};
+  return true;
+}
+static HANDLE winFindProcess(DWORD pid) {
+  for (size_t i = 0; i < g_winProcessCount; i++)
+    if (g_winProcesses[i].pid == pid) return g_winProcesses[i].process;
+  return NULL;
+}
+static void winReleaseProcess(DWORD pid) {
+  for (size_t i = 0; i < g_winProcessCount; i++)
+    if (g_winProcesses[i].pid == pid) {
+      CloseHandle(g_winProcesses[i].process);
+      g_winProcesses[i] = g_winProcesses[--g_winProcessCount];
+      return;
+    }
+}
+
+static char *winQuoteArg(const char *arg) {
+  size_t n = strlen(arg), cap = n * 4 + 3;
+  char *out = malloc(cap), *d;
+  if (!out) return NULL;
+  d = out; *d++ = '"';
+  size_t slashes = 0;
+  for (const char *p = arg;; p++) {
+    if (*p == '\\') { slashes++; continue; }
+    if (*p == '"') {
+      for (size_t k = 0; k < slashes; k++) { *d++ = '\\'; *d++ = '\\'; }
+      *d++ = '\\'; *d++ = '"'; slashes = 0; continue;
+    }
+    if (!*p) {
+      for (size_t k = 0; k < slashes; k++) { *d++ = '\\'; *d++ = '\\'; }
+      break;
+    }
+    for (size_t k = 0; k < slashes; k++) *d++ = '\\';
+    slashes = 0; *d++ = *p;
+  }
+  *d++ = '"'; *d = 0;
+  return out;
+}
+static char *winCommandLine(char *const argv[]) {
+  size_t cap = 1;
+  for (int i = 0; argv[i]; i++) cap += strlen(argv[i]) * 4 + 4;
+  char *line = malloc(cap);
+  if (!line) return NULL;
+  line[0] = 0;
+  for (int i = 0; argv[i]; i++) {
+    char *q = winQuoteArg(argv[i]);
+    if (!q) { free(line); return NULL; }
+    if (i) strcat(line, " ");
+    strcat(line, q); free(q);
+  }
+  return line;
+}
+static bool winSignalProcess(DWORD pid, int sig) {
+  if (sig == SIGINT) return GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) != 0;
+  HANDLE h = winFindProcess(pid);
+  bool owned = h == NULL;
+  if (owned) h = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_INFORMATION, FALSE, pid);
+  if (!h) return false;
+  bool ok = false;
+  if (sig == SIGSTOP || sig == SIGCONT) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+      THREADENTRY32 te; te.dwSize = sizeof(te);
+      if (Thread32First(snap, &te)) do {
+        if (te.th32OwnerProcessID == pid) {
+          HANDLE th = OpenThread(THREAD_SUSPEND_RESUME, FALSE, te.th32ThreadID);
+          if (th) {
+            if (sig == SIGSTOP) SuspendThread(th); else ResumeThread(th);
+            CloseHandle(th); ok = true;
+          }
+        }
+      } while (Thread32Next(snap, &te));
+      CloseHandle(snap);
+    }
+  } else ok = TerminateProcess(h, 1) != 0;
+  if (owned) CloseHandle(h);
+  return ok;
+}
+static bool winWaitPid(DWORD pid, DWORD timeout, DWORD *code) {
+  HANDLE h = winFindProcess(pid);
+  bool owned = h == NULL;
+  if (owned) h = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  if (!h) { if (code) *code = 0; return true; }
+  DWORD wr = WaitForSingleObject(h, timeout);
+  if (wr == WAIT_OBJECT_0 && code) GetExitCodeProcess(h, code);
+  if (owned) CloseHandle(h);
+  else if (wr == WAIT_OBJECT_0) winReleaseProcess(pid);
+  return wr == WAIT_OBJECT_0;
+}
+#endif
+
 static int spawnWait(char *const argv[], const char *cwd, const char *outPath, int *pidOut,
                      bool background) {
+#ifdef _WIN32
+  STARTUPINFOA si; PROCESS_INFORMATION pi;
+  memset(&si, 0, sizeof(si)); memset(&pi, 0, sizeof(pi));
+  si.cb = sizeof(si);
+  HANDLE out = INVALID_HANDLE_VALUE;
+  SECURITY_ATTRIBUTES sa;
+  sa.nLength = sizeof(sa); sa.lpSecurityDescriptor = NULL; sa.bInheritHandle = TRUE;
+  if (outPath) {
+    out = CreateFileA(outPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                      CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out != INVALID_HANDLE_VALUE) {
+      si.dwFlags |= STARTF_USESTDHANDLES;
+      si.hStdOutput = out; si.hStdError = out; si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    }
+  }
+  char *cmd = winCommandLine(argv);
+  if (!cmd) { if (out != INVALID_HANDLE_VALUE) CloseHandle(out); return 127; }
+  char oldNoColor[4096];
+  DWORD oldLen = GetEnvironmentVariableA("NO_COLOR", oldNoColor, sizeof(oldNoColor));
+  bool hadNoColor = oldLen > 0 && oldLen < sizeof(oldNoColor);
+  SetEnvironmentVariableA("NO_COLOR", "1");
+  BOOL ok = CreateProcessA(NULL, cmd, NULL, NULL, TRUE, CREATE_NEW_PROCESS_GROUP,
+                           NULL, cwd, &si, &pi);
+  SetEnvironmentVariableA("NO_COLOR", hadNoColor ? oldNoColor : NULL);
+  free(cmd); if (out != INVALID_HANDLE_VALUE) CloseHandle(out);
+  if (!ok) return 127;
+  CloseHandle(pi.hThread);
+  if (pidOut) *pidOut = (int)pi.dwProcessId;
+  if (background) {
+    if (!winTrackProcess(pi.dwProcessId, pi.hProcess)) {
+      TerminateProcess(pi.hProcess, 127); CloseHandle(pi.hProcess); return 127;
+    }
+    return 0;
+  }
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD code = 1; GetExitCodeProcess(pi.hProcess, &code); CloseHandle(pi.hProcess);
+  return (int)code;
+#else
   int pid = fork();
   if (pid < 0) return 127;
   if (pid == 0) {
@@ -269,23 +433,18 @@ static int spawnWait(char *const argv[], const char *cwd, const char *outPath, i
     setenv("NO_COLOR", "1", 1);
     if (outPath) {
       int fd = open(outPath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-      if (fd >= 0) {
-        dup2(fd, 1);
-        dup2(fd, 2);
-        close(fd);
-      }
+      if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
     }
-    execvp(argv[0], argv);
-    _exit(127);
+    execvp(argv[0], argv); _exit(127);
   }
   if (pidOut) *pidOut = pid;
   if (background) return 0;
   int st = 0;
-  while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {
-  }
+  while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
   if (WIFEXITED(st)) return WEXITSTATUS(st);
   if (WIFSIGNALED(st)) return 128 + WTERMSIG(st);
   return 1;
+#endif
 }
 
 /* ==================== action ==================== */
@@ -657,21 +816,23 @@ static void runStmt(Run *r, const char *action, char *args) {
     int waited = 0;
     bool done = false;
     while (!done) {
+#ifdef _WIN32
+      DWORD code = 0;
+      done = winWaitPid((DWORD)run->pid, 0, &code);
+      if (done) st = (int)code;
+#else
       pid_t got = waitpid(run->pid, &st, WNOHANG);
-      if (got == run->pid) {
-        done = true;
-      } else if (got < 0 && errno != EINTR) {
-        /* ECHILD: sudah di-reap pihak lain — anggap selesai. */
-        st = 0;
-        done = true;
-      } else if (waited >= lim * 10) {
-        dieMsg(r, "run.wait: lewat batas %ds: %s", lim, wl);
-      } else {
-        procSleepMs(100);
-        waited++;
-      }
+      if (got == run->pid) done = true;
+      else if (got < 0 && errno != EINTR) { st = 0; done = true; }
+#endif
+      if (!done && waited >= lim * 10) dieMsg(r, "run.wait: lewat batas %ds: %s", lim, wl);
+      if (!done) { procSleepMs(100); waited++; }
     }
+#ifdef _WIN32
+    run->rc = st;
+#else
     run->rc = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
+#endif
     run->hasRc = true;
     run->pid = 0;
     free(tok);
@@ -688,7 +849,11 @@ static void runStmt(Run *r, const char *action, char *args) {
       else if (strcmp(tok[1], "cont") == 0) signo = SIGCONT;
       else if (strcmp(tok[1], "kill") == 0) signo = SIGKILL;
     }
+#ifdef _WIN32
+    winSignalProcess((DWORD)run->pid, signo);
+#else
     kill(run->pid, signo);
+#endif
     free(tok);
     return;
   }
@@ -987,7 +1152,11 @@ static void stmtExec(Run *r, Ev *e, int *ip) {
       dslWPath(c, args, full, sizeof(full));
       FILE *fp = fopen(full, "ab");
       if (fp) fclose(fp);
+#ifdef _WIN32
+      _utime(full, NULL);
+#else
       utime(full, NULL);
+#endif
       return;
     }
     if (strcmp(e->b, "delete") == 0) {
@@ -1111,7 +1280,18 @@ static void stmtExec(Run *r, Ev *e, int *ip) {
     else if (strcmp(sig, "stop") == 0) signo = SIGSTOP;
     else if (strcmp(sig, "cont") == 0) signo = SIGCONT;
     else if (strcmp(sig, "kill") == 0) signo = SIGKILL;
-    if (pid > 0) kill(pid, signo);
+    if (pid > 0) {
+#ifdef _WIN32
+      if (signo == SIGSTOP || signo == SIGCONT) {
+        bool managed = false;
+        for (int i = 0; i < c->nruns; i++) if (c->runs[i].pid == pid) managed = true;
+        if (!managed) dieMsg(r, "proc.signal: stop/cont hanya untuk proses yang dikelola run.*");
+      }
+      winSignalProcess((DWORD)pid, signo);
+#else
+      kill(pid, signo);
+#endif
+    }
     return;
   }
 
@@ -1662,10 +1842,13 @@ int testExecMain(int argc, const char *const *argv) {
   printf("lulus: %d  gagal: %d\n", r.pass, r.fail);
   cleanupWorks();
   g_run = NULL;
+#ifdef _WIN32
+  while (g_winProcessCount) winReleaseProcess(g_winProcesses[0].pid);
+  free(g_winProcesses);
+  g_winProcesses = NULL; g_winProcessCap = 0;
+#endif
   evFree(&ev);
   listFree(&r.works);
   dslCtxFree(&c);
   return r.fail == 0 ? 0 : 1;
 }
-
-#endif /* _WIN32 */

@@ -16,87 +16,88 @@
 #include "test/parser.h"
 #include "test/runner.h"
 
-#if defined(_WIN32)
-
-int cmdTest(const char *const *args, int nargs, const char *argv0) {
-  (void)argv0;
-  /* `satria test --parse …` native (M4a) — tidak butuh bash. */
-  if (nargs >= 1 && strcmp(args[0], "--parse") == 0)
-    return testParserMain(nargs - 1, args + 1);
-  /* M4c: runner native hanya di POSIX. */
-  if (nargs >= 1 && strcmp(args[0], "--run") == 0)
-    return testRunnerMain(nargs - 1, args + 1, "", "");
-  /* M4b: eksekutor native hanya di POSIX. */
-  if (nargs >= 1 && args[0][0] != '-')
-    return testExecMain(nargs, args);
-  fprintf(stderr, "satria test: hanya tersedia di POSIX (unit.sh memakai bash).\n");
-  return 2;
-}
-
+#ifdef _WIN32
+#include <windows.h>
+#include <io.h>
+#define access _access
+#define X_OK 0
 #else
-
 #include <errno.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 #include "portability.h" /* fsFileExists, fsGetCwd */
 
-/* Direktori binary ini (tanpa nama file) — pola cmdExeDir (src/cmdhelp.c). */
+/* Path executable aktif dan direktori bin — native di Windows maupun POSIX. */
 static bool selfExeDir(const char *argv0, char *out, size_t cap) {
-  (void)argv0; /* hanya dipakai cabang non-Linux di bawah */
+  (void)argv0;
+#ifdef _WIN32
+  DWORD n = GetModuleFileNameA(NULL, out, (DWORD)cap);
+  if (!n || n >= cap) return false;
+  char *slash = strrchr(out, '\\');
+  char *other = strrchr(out, '/');
+  if (!slash || (other && other > slash)) slash = other;
+#else
 #if defined(__linux__)
   ssize_t n = readlink("/proc/self/exe", out, cap - 1);
-  if (n > 0) {
-    out[n] = '\0';
-  } else {
-    return false;
-  }
+  if (n <= 0) return false;
+  out[n] = '\0';
 #elif defined(__APPLE__)
-  uint32_t size = (uint32_t)cap;
-  if (_NSGetExecutablePath(out, &size) != 0) return false;
+  uint32_t n = (uint32_t)cap;
+  if (_NSGetExecutablePath(out, &n) != 0) return false;
 #else
-  (void)cap;
-  return false;
+  if (!argv0 || !*argv0 || strlen(argv0) >= cap) return false;
+  copyStr(out, cap, argv0);
 #endif
   char *slash = strrchr(out, '/');
+  char *other = strrchr(out, '\\');
+  if (!slash || (other && other > slash)) slash = other;
+#endif
   if (!slash) return false;
   *slash = '\0';
   return true;
 }
 
-/* Path binary ini, lengkap — untuk disisipkan sebagai <binary> shorthand. */
 static bool selfExePath(const char *argv0, char *out, size_t cap) {
-#if defined(__linux__)
+#ifdef _WIN32
+  DWORD n = GetModuleFileNameA(NULL, out, (DWORD)cap);
+  return n > 0 && n < cap;
+#elif defined(__linux__)
   ssize_t n = readlink("/proc/self/exe", out, cap - 1);
-  if (n > 0) {
-    out[n] = '\0';
-    return true;
-  }
+  if (n > 0) { out[n] = '\0'; return true; }
 #elif defined(__APPLE__)
-  uint32_t size = (uint32_t)cap;
-  if (_NSGetExecutablePath(out, &size) == 0) return true;
+  uint32_t n = (uint32_t)cap;
+  if (_NSGetExecutablePath(out, &n) == 0) return true;
 #endif
-  (void)argv0;
-  (void)cap;
-  return false;
+  if (!argv0 || !*argv0 || strlen(argv0) >= cap) return false;
+  copyStr(out, cap, argv0);
+  return true;
 }
 
-/* True bila a jelas adalah binary unit.sh: berisi '/' DAN dapat dieksekusi
-   (relatif cwd, atau relatif root repo — agar jalan dari subdirektori). */
+/* Path binary eksplisit yang dipakai sebagai shorthand CLI. */
 static bool looksLikeBinary(const char *a, const char *root) {
+  if (fsDirExists(a)) return false;
+#ifdef _WIN32
+  if (!strchr(a, '/') && !strchr(a, '\\')) return false;
+  if (fsFileExists(a)) return true;
+#else
   if (!strchr(a, '/')) return false;
   if (a[0] == '/') return access(a, X_OK) == 0;
   if (access(a, X_OK) == 0) return true;
+#endif
   char p[SATRIA_MAX_PATH];
   if ((size_t)snprintf(p, sizeof(p), "%s/%s", root, a) >= sizeof(p)) return false;
+  if (fsDirExists(p)) return false;
+#ifdef _WIN32
+  return fsFileExists(p);
+#else
   return access(p, X_OK) == 0;
+#endif
 }
 
-/* Root repo: cwd bila scripts/unit.sh ada di sana, else parent exe dir
-   (bin/satria → repo). Keluarkan path skrip (out) DAN root repo (rootOut) —
-   direktori pemilik scripts/ — untuk heuristik path binary relatif-repo. */
 static bool unitScriptPath(const char *argv0, char *out, size_t cap, char *rootOut,
                            size_t rcap) {
   char cwd[SATRIA_MAX_PATH];
@@ -112,19 +113,15 @@ static bool unitScriptPath(const char *argv0, char *out, size_t cap, char *rootO
   return true;
 }
 
-/* Berkas tes DSL: nama berakhiran .test atau .t. */
 static bool isDslTestFile(const char *a) {
   size_t n = strlen(a);
   return (n > 5 && strcmp(a + n - 5, ".test") == 0) ||
          (n > 2 && strcmp(a + n - 2, ".t") == 0);
 }
 
-/* Kendali run native (M4d): stop/pause/resume <target>. */
 static bool isControlMode(const char *a) {
-  return strcmp(a, "stop") == 0 || strcmp(a, "pause") == 0 ||
-         strcmp(a, "resume") == 0;
+  return strcmp(a, "stop") == 0 || strcmp(a, "pause") == 0 || strcmp(a, "resume") == 0;
 }
-
 
 /* Root repo untuk runner native: cwd bila punya tests/unit, selain itu
    parent direktori binary (bin/satria → repo) — tidak lagi bergantung pada
@@ -139,6 +136,20 @@ static bool repoRoot(const char *argv0, char *out, size_t cap) {
   if (!selfExeDir(argv0, dir, sizeof(dir))) return false;
   if ((size_t)snprintf(out, cap, "%s/..", dir) >= cap) return false;
   return true;
+}
+
+static const char *suitePathName(const char *path, char *out, size_t cap,
+                                 const char *root) {
+  const char *base = strrchr(path, '/');
+  const char *back = strrchr(path, '\\');
+  if (!base || (back && back > base)) base = back;
+  base = base ? base + 1 : path;
+  if (!*base || strlen(base) >= cap) return NULL;
+  copyStr(out, cap, base);
+  char candidate[SATRIA_MAX_PATH];
+  if ((size_t)snprintf(candidate, sizeof(candidate), "%s/tests/%s", root, out) >=
+      sizeof(candidate)) return NULL;
+  return fsDirExists(candidate) ? out : NULL;
 }
 
 int cmdTest(const char *const *args, int nargs, const char *argv0) {
@@ -158,7 +169,16 @@ int cmdTest(const char *const *args, int nargs, const char *argv0) {
       if (!unitScriptPath(argv0, script, sizeof(script), root, sizeof(root)))
         copyStr(root, sizeof(root), ".");
     if (!selfExePath(argv0, self, sizeof(self))) copyStr(self, sizeof(self), argv0);
-    return testRunnerMain(nargs - 1, args + 1, root, self);
+    const char *runArgs[256];
+    if (nargs - 1 > 256) return 2;
+    for (int i = 1; i < nargs; i++) runArgs[i - 1] = args[i];
+    char suite[256];
+    if (nargs > 1 && (strchr(args[1], '/') || strchr(args[1], '\\'))) {
+      const char *name = suitePathName(args[1], suite, sizeof(suite), root);
+      if (!name) { fprintf(stderr, "Error: suite tidak ditemukan: %s\n", args[1]); return 2; }
+      runArgs[0] = name;
+    }
+    return testRunnerMain(nargs - 1, runArgs, root, self);
   }
   /* Kendali run native: stop/pause/resume <target>. */
   if (nargs >= 1 && isControlMode(args[0])) {
@@ -189,7 +209,14 @@ int cmdTest(const char *const *args, int nargs, const char *argv0) {
                     "[target] | stop|pause|resume <target>\n");
     return 2;
   }
-  return testRunnerMain(nargs - off, args + off, root, self);
+  const char *runArgs[256];
+  if (nargs - off > 256) return 2;
+  for (int i = off; i < nargs; i++) runArgs[i - off] = args[i];
+  char suite[256];
+  if (strchr(args[off], '/') || strchr(args[off], '\\')) {
+    const char *name = suitePathName(args[off], suite, sizeof(suite), root);
+    if (!name) { fprintf(stderr, "Error: suite tidak ditemukan: %s\n", args[off]); return 2; }
+    runArgs[0] = name;
+  }
+  return testRunnerMain(nargs - off, runArgs, root, self);
 }
-
-#endif
