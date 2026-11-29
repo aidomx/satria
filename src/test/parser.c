@@ -7,6 +7,7 @@
    yang sama. Uji: tests/unit/test_parser.c + tests/unit/parser/parity.sh. */
 
 #include "parser.h"
+#include "../portability.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
