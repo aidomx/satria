@@ -116,7 +116,7 @@ jobs:
         if: ${{ !inputs.background }}
         shell: bash
         run: |
-          args=(test "$SUITE" -j "$JOBS" -o "${{ steps.paths.outputs.log }}")
+          args=(test "$SUITE" -j"$JOBS" -o "${{ steps.paths.outputs.log }}")
           [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
           [ "$KEEP" = "true" ] && args+=(--keep)
           echo "> bin/satria.exe ${args[*]}"
@@ -126,7 +126,7 @@ jobs:
         if: ${{ inputs.background }}
         shell: bash
         run: |
-          args=(test "$SUITE" -j "$JOBS" -b)
+          args=(test "$SUITE" -j"$JOBS" -b)
           [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
           [ "$KEEP" = "true" ] && args+=(--keep)
           echo "> bin/satria.exe ${args[*]}"
