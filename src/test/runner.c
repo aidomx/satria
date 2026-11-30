@@ -1261,9 +1261,9 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
     if (clean) die("-w dan --clean tidak bisa digabung");
     if (sel.count) die("-w tidak menerima -s/--select (watcher tidak memilih tes)");
     const char *stageEnv = getenv("UNIT_STAGE");
-    char stagePath[SATRIA_MAX_PATH];
+    char stagePath[SATRIA_MAX_PATH], defaultStage[SATRIA_MAX_PATH];
     copyStr(stagePath, sizeof(stagePath),
-            (stageEnv && *stageEnv) ? stageEnv : "/tmp/satria-unit");
+            (stageEnv && *stageEnv) ? stageEnv : runnerDefaultStage(defaultStage, sizeof(defaultStage)));
     listFree(&sel);
     return testWatchMain(target ? target : "", optLog ? optLog : "", stagePath, verbose);
   }

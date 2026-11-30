@@ -44,6 +44,23 @@
 #include <signal.h>
 #endif
 
+/* Baca keluaran run dengan normalisasi CRLF -> LF. Di Windows, stdout child
+   memakai mode teks (CRLF); asersi ber-anchor `$` dan perbandingan lintas
+   platform harus melihat baris yang sama dengan Linux. Hanya untuk keluaran
+   run — file fixture tetap dibaca byte-exact (file.same/contains). */
+static char *readRunText(const char *path, size_t *len) {
+  char *txt = dslReadFile(path, len);
+  if (!txt) return NULL;
+  char *w = txt;
+  for (char *p = txt; *p; p++) {
+    if (*p == '\r' && p[1] == '\n') continue;
+    *w++ = *p;
+  }
+  *w = '\0';
+  if (len) *len = (size_t)(w - txt);
+  return txt;
+}
+
 typedef struct {
   char *tag;
   int line;
@@ -731,8 +748,8 @@ static void assertStmt(Run *r, const char *obj, const char *action, char *args,
                   fsFileExists(b->out);
       if (same) {
         size_t l1 = 0, l2 = 0;
-        char *t1 = dslReadFile(a->out, &l1);
-        char *t2 = dslReadFile(b->out, &l2);
+        char *t1 = readRunText(a->out, &l1);
+        char *t2 = readRunText(b->out, &l2);
         same = t1 && t2 && l1 == l2 && memcmp(t1, t2, l1) == 0;
         free(t1);
         free(t2);
@@ -773,7 +790,7 @@ static void assertStmt(Run *r, const char *obj, const char *action, char *args,
     dslUnq(args);
     dslUnesc(args, pat, sizeof(pat));
     size_t len = 0;
-    char *txt = dslReadFile(run->out, &len);
+    char *txt = readRunText(run->out, &len);
     bool hit = false;
     if (txt) {
       if (strcmp(action, "contains") == 0) hit = strstr(txt, pat) != NULL;

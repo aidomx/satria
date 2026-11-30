@@ -1327,7 +1327,17 @@ static char *readRunOut(DslCtx *c, const char *label) {
   DslRun *r = runFind(c, label);
   /* Run latar boleh dibaca selagi berjalan (polling watcher via @while). */
   if (!r || !r->out) return NULL;
-  return dslReadFile(r->out, NULL);
+  char *txt = dslReadFile(r->out, NULL);
+  if (!txt) return NULL;
+  /* Normalisasi CRLF keluaran child Windows (mode teks) agar pola ber-anchor
+     `$` dan perbandingan lintas platform melihat baris yang sama. */
+  char *w = txt;
+  for (char *p = txt; *p; p++) {
+    if (*p == '\r' && p[1] == '\n') continue;
+    *w++ = *p;
+  }
+  *w = '\0';
+  return txt;
 }
 
 #ifdef _WIN32
