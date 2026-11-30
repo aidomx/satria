@@ -376,6 +376,7 @@ typedef struct {
   int pausedShown, sumPrinted;
   int tty;
   int waitUnknown;
+  int verbose;
 } W;
 
 static W w;
@@ -642,6 +643,38 @@ static void printSummary(void) {
   w.sumPrinted = 1;
 }
 
+/* --verbose: cetak baris kegagalan (FAIL/PRE, cuplikan keluaran `  |`, dan
+   `  >` untuk work dipertahankan) milik satu tes dari unit.log. Blok tes =
+   antara "> Running <tes>" dan "> Selesai". Dibatasi 200 baris. */
+static void printFailDetail(const char *name) {
+  FILE *fp = fopen(w.logp, "r");
+  if (!fp) return;
+  char line[8192];
+  int inside = 0, shown = 0;
+  while (fgets(line, sizeof(line), fp)) {
+    if (strncmp(line, "> Running ", 10) == 0) {
+      inside = 0;
+      char tok[512];
+      if (sscanf(line + 10, "%511s", tok) == 1) {
+        char *dot = strrchr(tok, '.');
+        if (dot && (strcmp(dot, ".sh") == 0 || strcmp(dot, ".test") == 0 || strcmp(dot, ".t") == 0))
+          *dot = '\0';
+        inside = strcmp(tok, name) == 0;
+      }
+      continue;
+    }
+    if (!inside) continue;
+    if (strncmp(line, "> Selesai ", 10) == 0) break;
+    if (strncmp(line, "FAIL", 4) == 0 || strncmp(line, "PRE", 3) == 0 || strncmp(line, "  |", 3) == 0 ||
+        strncmp(line, "  >", 3) == 0) {
+      if (shown < 200) printf("    %s", line);
+      shown++;
+    }
+  }
+  if (shown > 200) printf("    ... (%d baris detail lagi, lihat unit.log)\n", shown - 200);
+  fclose(fp);
+}
+
 /* 0 = lanjut, 2 = summary tercetak (keluar setelah jeda). */
 static int renderRun(void) {
   execLine();
@@ -708,6 +741,7 @@ static int renderRun(void) {
         char e[1024];
         entryStr(e, sizeof(e), w.emitK + 1, w.n, name, ps, fs, qs, ts);
         fputs(e, stdout);
+        if (w.verbose && f > 0) printFailDetail(name);
         w.emitK++;
       }
       if (want) {
@@ -747,6 +781,7 @@ static int renderRun(void) {
       char e[1024];
       entryStr(e, sizeof(e), w.emitK + 1, w.n, name, ps, fs, qs, ts);
       fputs(e, stdout);
+      if (w.verbose && f > 0) printFailDetail(name);
       if (w_log[0]) {
         FILE *lf = fopen(w_log, "a");
         if (lf) {
@@ -837,7 +872,7 @@ static void detectTarget(void) {
   listFree(&known);
 }
 
-int testWatchMain(const char *target, const char *optLog, const char *stage) {
+int testWatchMain(const char *target, const char *optLog, const char *stage, bool verbose) {
   copyStr(w_stage, sizeof(w_stage), stage);
   copyStr(w_log, sizeof(w_log), optLog ? optLog : "");
   memset(&w, 0, sizeof(w));
@@ -871,6 +906,7 @@ int testWatchMain(const char *target, const char *optLog, const char *stage) {
   joinPath(w.logp, sizeof(w.logp), w.ldir, "unit.log");
   joinPath(w.pidp, sizeof(w.pidp), w.ldir, "run.pid");
   w.tty = termIsTTY();
+  w.verbose = verbose ? 1 : 0;
 
   char watchDir[WBUF];
   joinPath(watchDir, sizeof(watchDir), w_stage, "watch");

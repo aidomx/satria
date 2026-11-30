@@ -1216,7 +1216,7 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
   const char *target = NULL, *optLog = NULL;
   List sel = {0};
   int jobs = 2;
-  bool clean = false, bg = false, watch = false;
+  bool clean = false, bg = false, watch = false, verbose = false, keep = false;
   for (int i = 0; i < argc; i++) {
     const char *a = argv[i];
     if (strcmp(a, "-j") == 0) {
@@ -1236,6 +1236,10 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
       clean = true;
     } else if (strcmp(a, "-b") == 0) {
       bg = true;
+    } else if (strcmp(a, "--verbose") == 0) {
+      verbose = true;
+    } else if (strcmp(a, "--keep") == 0) {
+      keep = true;
     } else if (strcmp(a, "-w") == 0 || strcmp(a, "--watch") == 0) {
       watch = true;
     } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
@@ -1261,7 +1265,7 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
     copyStr(stagePath, sizeof(stagePath),
             (stageEnv && *stageEnv) ? stageEnv : "/tmp/satria-unit");
     listFree(&sel);
-    return testWatchMain(target ? target : "", optLog ? optLog : "", stagePath);
+    return testWatchMain(target ? target : "", optLog ? optLog : "", stagePath, verbose);
   }
   if (!target) {
     listFree(&sel);
@@ -1295,6 +1299,9 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
     return 0;
   }
   mkdirs(g.logdir);
+  /* --keep: exec.c membaca UNIT_KEEP untuk mempertahankan semua work dir. Diset di
+     sini agar run latar (-b, proses anak) ikut mewarisinya. */
+  if (keep) setenv("UNIT_KEEP", "1", 1);
 
   char self[XBUF];
   absPath(bin, self, sizeof(self));
@@ -1318,7 +1325,9 @@ int testRunnerMain(int argc, const char *const *argv, const char *root, const ch
     child[n++] = (char *)g.pin;
     child[n++] = "test";
     child[n++] = "--run";
-    for (int i = 0; i < argc; i++) if (strcmp(argv[i], "-b") != 0) child[n++] = (char *)argv[i];
+    /* --verbose hanya untuk watcher; --keep tetap diteruskan (juga lewat env). */
+    for (int i = 0; i < argc; i++)
+      if (strcmp(argv[i], "-b") != 0 && strcmp(argv[i], "--verbose") != 0) child[n++] = (char *)argv[i];
     child[n] = NULL;
     int pid = 0;
     setenv("UNIT_V1_CHILD", "1", 1);
