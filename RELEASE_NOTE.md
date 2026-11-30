@@ -7,6 +7,20 @@ directly instead of the bash harness. It also brings `release.*` to
 single-project builds and fixes a set of reporting and dependency issues found
 after v0.6.8.
 
+## Added
+
+- `satria backup` / `satria restore`: arsip `tar.gz` seluruh proyek dengan file
+  `.sha256` di sampingnya. Backup melewati output build (`bin/`, `build/`,
+  `lib/`, `modules/`, `.satria/`, cache) dan `restore` mengekstrak ke staging
+  sementara, menolak entri absolut/`..`/non-reguler, serta menolak menimpa file
+  yang berbeda tanpa `--force`; cache build dibuang setelah restore.
+- `satria clean --skip <list>`: lewati bagian tertentu saat membersihkan
+  (`build`, `bin`, `lib`, `modules`, `compdb`, `satria`). Daftar yang sama juga
+  berlaku pada clean workspace.
+- Fixture `tests/mini_windows`: proyek kecil khusus Windows/MSVC yang dipakai
+  CI untuk membangun sekaligus menjalankan executable hasil build di
+  `windows-latest`, bukan hanya mengompilasi.
+
 ## Unit test runner on both platforms
 
 `satria test <target>` parses and executes `tests/unit/common/*.test` directly
