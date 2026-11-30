@@ -121,6 +121,15 @@ static void sizeOf(const char *path, char *out, size_t n) {
   snprintf(out, n, " %s", b);
 }
 
+/* Work dir tes yang sedang berjalan: <target>/t/<nama> (lihat runner.c tmpd). */
+static void testWorkDir(const char *targetDir, const char *name, char *out, size_t n) {
+  out[0] = '\0';
+  if (!name || !name[0]) return;
+  char tdir[WBUF];
+  joinPath(tdir, sizeof(tdir), targetDir, "t");
+  joinPath(out, n, tdir, name);
+}
+
 /* Total byte artefak build di folder snap (pembilang persen prepare). */
 static long long snapBytes(const char *dir) {
   static const char *art[] = {"build", "bin", "lib", "dist", "modules", ".satria"};
@@ -357,6 +366,7 @@ typedef struct {
   int liveOn;
   char liveName[256];
   long long liveMs;
+  char liveMsName[256]; /* tes yang liveMs milik; reset saat tes berganti */
   char live100[256];
 
   int execShown, prepDrawn, prepDone, prepShown;
@@ -412,6 +422,8 @@ static void loadState(void) {
     w.liveOn = 0;
     w.liveName[0] = '\0';
     w.live100[0] = '\0';
+    w.liveMs = 0;
+    w.liveMsName[0] = '\0';
     w.pausedShown = 0;
   }
 
@@ -444,6 +456,11 @@ static void procText(char *out, size_t cap) {
   currentTest(w.logp, cur, sizeof(cur), &startMs);
   long long tms = nowMs() - (startMs > 0 ? startMs : nowMs());
   if (tms < 0) tms = 0;
+  /* Batas bawah hanya berlaku untuk tes yang sama; tes baru mulai dari 0. */
+  if (cur[0] && strcmp(cur, w.liveMsName) != 0) {
+    w.liveMs = 0;
+    copyStr(w.liveMsName, sizeof(w.liveMsName), cur);
+  }
   if (tms < w.liveMs) tms = w.liveMs;
   w.liveMs = tms;
   char pctx[32] = "";
@@ -455,7 +472,7 @@ static void procText(char *out, size_t cap) {
   }
   char sz[64];
   char workDir[WBUF];
-  joinPath(workDir, sizeof(workDir), w.dir, "work");
+  testWorkDir(w.dir, cur, workDir, sizeof(workDir));
   sizeOf(workDir, sz, sizeof(sz));
   snprintf(out, cap, "* process: %lld ms%s%s", tms, pctx, sz);
 }
@@ -643,9 +660,9 @@ static int renderRun(void) {
       int p, f, q;
       long long ms;
       if (resultOf(w.tim, w.liveName, &p, &f, &q, &ms)) {
-        if (ms < w.liveMs) ms = w.liveMs;
+        if (strcmp(w.liveName, w.liveMsName) == 0 && ms < w.liveMs) ms = w.liveMs;
         char sz[64], workDir[WBUF];
-        joinPath(workDir, sizeof(workDir), w.dir, "work");
+        testWorkDir(w.dir, w.liveName, workDir, sizeof(workDir));
         sizeOf(workDir, sz, sizeof(sz));
         printf("\r\033[2K* process: %lld ms 100%%%s", ms, sz);
         copyStr(w.live100, sizeof(w.live100), w.liveName);
