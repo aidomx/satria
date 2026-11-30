@@ -1,5 +1,6 @@
-/* GENERATED dari src/trace/tracer.src oleh scripts/gen_tracer_src.sh.
-   Jangan edit manual; ubah tracer.src lalu jalankan ulang skrip ini. */
+/* GENERATED dari src/trace/tracer.src oleh satria (run.gen tracer-src,
+   src/trace/tracer_gen.c).
+   Jangan edit manual; ubah tracer.src lalu regenerasi. */
 static const char kTracerSrc[] =
   "#define _GNU_SOURCE\n"
   "#include <stdio.h>\n"

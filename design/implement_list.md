@@ -76,7 +76,7 @@ aktif (`src/`). Rujukan bukti berupa berkas source dan tes yang benar-benar ada.
   content-based. Bukti: `src/embed*.c`; tes `embed_getembed` (common,
   PRECONDITION bila fixture tanpa embed) + `embed_stamp_skip`.
 - [trace.md](trace.md) — trace build + `tracer.src`/`tracer_src.h` sync.
-  Bukti: `src/trace.c`, `src/trace/`, `scripts/gen_tracer_src.sh`; tes
+  Bukti: `src/trace.c`, `src/trace/`, `src/trace/tracer_gen.c`; tes
   `trace_summary`, `trace_src_sync`.
 - [fast-state.md](fast-state.md) — state valid = no-op tanpa re-hash penuh;
   header eksternal tepat. Bukti: `src/cmds/cmds_fast.c`,

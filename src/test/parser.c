@@ -97,7 +97,7 @@ static const char *actionsFor(const char *obj) {
     return "write append touch delete copy exists absent same contains";
   if (strcmp(obj, "env") == 0) return "set unset";
   if (strcmp(obj, "time") == 0) return "tick mark sleep stamp";
-  if (strcmp(obj, "run") == 0) return "build cmd exec bg execbg stop wait tool";
+  if (strcmp(obj, "run") == 0) return "build cmd exec bg execbg stop wait tool gen";
   if (strcmp(obj, "stage") == 0) return "set log";
   if (strcmp(obj, "text") == 0) return "count aggregate";
   if (strcmp(obj, "proc") == 0) return "signal";

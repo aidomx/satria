@@ -22,7 +22,7 @@ dengan ringkasan yang sama seperti pipeline manual:
 
 Sumber tracer: `src/trace/tracer.src` (plain text, BUKAN `.c`, supaya
 install.sh tidak mengompilasinya ke dalam satria). Dibuat menjadi
-`src/trace/tracer_src.h` oleh `scripts/gen_tracer_src.sh`, berupa
+`src/trace/tracer_src.h` oleh generator C (`src/trace/tracer_gen.c`, dipanggil lewat `run.gen tracer-src`), berupa
 `static const char kTracerSrc[]`. Setelah build, satria membawa sumber
 tracernya sendiri dan tidak membaca berkas luar.
 
@@ -61,7 +61,7 @@ ulang bila sumber berubah atau `.so` belum ada. `--so FILE` memakai tracer
 prebuilt tanpa build.
 
 Ubah tracer: edit `src/trace/tracer.src`, lalu jalankan
-`sh scripts/gen_tracer_src.sh`. `tests/unit/common/trace_src_sync.test` gagal bila
+`satria test miniws -s trace_src_sync` (generator dijalankan di tes; salin hasilnya ke `src/trace/tracer_src.h`). `tests/unit/common/trace_src_sync.test` gagal bila
 header belum digenerate ulang.
 
 ## Ringkasan

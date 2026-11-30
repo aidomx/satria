@@ -5,6 +5,7 @@
    Proses `run.*` di-spawn tanpa shell melalui backend proses native tiap platform. */
 
 #include "dsl.h"
+#include "../trace/tracer_gen.h"
 
 #include "parser.h"
 
@@ -1006,6 +1007,32 @@ static void runStmt(Run *r, const char *action, char *args) {
     for (int i = 1; i < n; i++) shargv[sc++] = tok[i];
     shargv[sc] = NULL;
     run->rc = spawnWait(shargv, c->repo, outPath, NULL, false);
+    run->hasRc = true;
+    free(tok);
+    return;
+  }
+
+  /* run.gen tracer-src <in.src> <out.h>: generator tracer_src.h tanpa shell
+     (src/trace/tracer_gen.c). <in> relatif terhadap repo; <out> sudah diekspansi
+     selector (work(...)). Penjelasan galat ditulis ke keluaran run. */
+  if (strcmp(action, "gen") == 0) {
+    if (n < 3 || strcmp(tok[0], "tracer-src") != 0)
+      dieMsg(r, "run.gen: pakai `run.gen tracer-src <in.src> <out.h>`");
+    char inPath[SATRIA_MAX_PATH * 2];
+    if (pathIsAbsolute(tok[1]))
+      snprintf(inPath, sizeof(inPath), "%s", tok[1]);
+    else
+      snprintf(inPath, sizeof(inPath), "%s/%s", c->repo, tok[1]);
+    char err[512] = "";
+    bool ok = traceGenSrcHeader(inPath, tok[2], err, sizeof(err));
+    if (!ok) {
+      FILE *of = fopen(outPath, "w");
+      if (of) {
+        fprintf(of, "%s\n", err);
+        fclose(of);
+      }
+    }
+    run->rc = ok ? 0 : 2;
     run->hasRc = true;
     free(tok);
     return;

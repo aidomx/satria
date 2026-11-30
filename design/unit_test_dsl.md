@@ -153,7 +153,8 @@ Kaidah penulisan:
 | `run.exec <bin> [args…] [as <label>]` | M1 | Jalankan program HASIL build | embed_getembed (`bin/bade`) |
 | `run.bg <args…> [as <label>]` | M3 | Run di latar + rekam startup | background (`-w &`) |
 | `run.stop [label]` / `run.wait [label] [batas]` | M3 | Kendali proses latar: `stop` kirim SIGINT; `wait` tunggu + rc tercatat, batas detik (default 120) | build_resume (Ctrl+C), background |
-| `run.tool <skrip> [args…] [as <label>]` | M3 | Jalankan alat repo (cwd=UNIT_REPO; bukan shell inline) | `scripts/gen_tracer_src.sh` |
+| `run.tool <skrip> [args…] [as <label>]` | M3 | Jalankan alat repo (cwd=UNIT_REPO; bukan shell inline) | — (generator tracer tidak lagi memakai skrip; lihat `run.gen`) |
+| `run.gen tracer-src <in.src> <out.h> [as <label>]` | — | Generate `tracer_src.h` dari `tracer.src` langsung di C (`src/trace/tracer_gen.c`), tanpa sh/sed | `tests/unit/common/trace_src_sync.test` |
 | `stage.set <berkas> <isi>` / `stage.log <berkas> <teks>` | M3 | Rekaman staging sintetis (run.pid, run.env, plan.tsv, timing) tanpa run nyata | watcher_staging |
 | `text.count <path> <pola> [as <nama>]` / `text.aggregate <src> <dst>` | M3 | Hitung baris cocok (`as` → variabel `{nama}`); agregasi `sort\|uniq -c\|sort -rn\|head` | trace_summary (pipeline manual) |
 
