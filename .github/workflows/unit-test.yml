@@ -23,7 +23,9 @@
 #
 # Suite `mini_windows` selalu dijalankan di Windows/MSVC sebagai langkah
 # tersendiri (kecuali suite utama memang mini_windows), dengan log
-# `unit-mini-windows.log` yang ikut diperiksa dan diunggah.
+# `unit-mini-windows.log` yang ikut diperiksa dan diunggah. Tes dibatasi ke
+# `-s mini_windows,mini_windows_posix`: target menentukan fixture untuk semua
+# tes, dan hanya dua tes itulah yang memakai fixture mini_windows.
 name: Unit test (manual, Windows/MSVC)
 
 on:
@@ -123,6 +125,11 @@ jobs:
         run: |
           args=(test "$SUITE" -j"$JOBS" -o "${{ steps.paths.outputs.log }}")
           [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
+          # Target menentukan fixture untuk SEMUA tes di tests/unit; hanya
+          # mini_windows yang punya fixture ini, jadi suite lain tidak ikut.
+          if [ "$SUITE" = "mini_windows" ] && [ -z "$SCENARIO" ]; then
+            args+=(-s "mini_windows,mini_windows_posix")
+          fi
           [ "$KEEP" = "true" ] && args+=(--keep)
           echo "> bin/satria.exe ${args[*]}"
           bin/satria.exe "${args[@]}"
@@ -133,6 +140,9 @@ jobs:
         run: |
           args=(test "$SUITE" -j"$JOBS" -b)
           [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
+          if [ "$SUITE" = "mini_windows" ] && [ -z "$SCENARIO" ]; then
+            args+=(-s "mini_windows,mini_windows_posix")
+          fi
           [ "$KEEP" = "true" ] && args+=(--keep)
           echo "> bin/satria.exe ${args[*]}"
           bin/satria.exe "${args[@]}"
@@ -148,8 +158,9 @@ jobs:
         shell: bash
         run: |
           WINLOG="${{ steps.paths.outputs.logwin }}"
-          echo "> bin/satria.exe test mini_windows -j$JOBS -o $WINLOG"
-          bin/satria.exe test mini_windows -j"$JOBS" -o "$WINLOG"
+          echo "> bin/satria.exe test mini_windows -s mini_windows,mini_windows_posix -j$JOBS -o $WINLOG"
+          bin/satria.exe test mini_windows -j"$JOBS" \
+            -s "mini_windows,mini_windows_posix" -o "$WINLOG"
 
       - name: Hasil (Ringkasan dari log run)
         if: ${{ always() }}

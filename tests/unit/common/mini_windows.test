@@ -54,7 +54,10 @@ run.exec bin/winapp as run
 run.build as noop
 @response noop
   rc.ok
-  out.contains "Nothing to build"
+  # Windows workspace melaporkan artefak cached (bukan baris "Nothing to
+  # build" seperti POSIX); keduanya berarti tidak ada pekerjaan ulang.
+  out.contains "(cached)"
+  out.not-contains "compiled"
 @end
 
 run.cmd -w clean as cleaned
