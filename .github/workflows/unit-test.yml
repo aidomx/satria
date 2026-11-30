@@ -172,14 +172,45 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Salin dulu ke dalam workspace. upload-artifact menolak path dari dua akar
+      # berbeda (workspace D:\ dan staging C:\Temp), dan file bisa hilang di
+      # tengah jalan (ENOENT) bila langsung dibaca dari staging. `cp ... || true`
+      # membuat file yang hilang tidak menggagalkan job.
+      - name: Kumpulkan artefak ke workspace
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          OUT="$GITHUB_WORKSPACE/unit-artifacts"
+          rm -rf "$OUT"
+          mkdir -p "$OUT/logs" "$OUT/fixtures"
+          STAGEU="${{ steps.paths.outputs.stageu }}"
+          [ -f "${{ steps.paths.outputs.log }}" ] && cp -a "${{ steps.paths.outputs.log }}" "$OUT/logs/" || true
+          if [ -d "$STAGEU/targets" ]; then
+            cp -a "$STAGEU/targets" "$OUT/logs/targets-log-tmp" 2>/dev/null || true
+            # hanya folder log untuk unggahan log
+            for d in "$OUT/logs/targets-log-tmp"/*/log; do
+              [ -d "$d" ] || continue
+              t="$(basename "$(dirname "$d")")"
+              mkdir -p "$OUT/logs/$t" && cp -a "$d" "$OUT/logs/$t/" 2>/dev/null || true
+            done
+            rm -rf "$OUT/logs/targets-log-tmp"
+          fi
+          # fixture selalu disalin; keputusan mengunggah ada di step upload (if:)
+          for d in "$STAGEU"/targets/*/t "$STAGEU"/targets/*/fixture; do
+            [ -d "$d" ] || continue
+            t="$(basename "$(dirname "$d")")"
+            k="$(basename "$d")"
+            mkdir -p "$OUT/fixtures/$t/$k"
+            cp -a "$d/." "$OUT/fixtures/$t/$k/" 2>/dev/null || true
+          done
+          find "$OUT" -maxdepth 3 | head -100 || true
+
       - name: Unggah log
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-log
-          path: |
-            ${{ steps.paths.outputs.log }}
-            ${{ steps.paths.outputs.stage }}/targets/**/log/**
+          path: unit-artifacts/logs
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
@@ -189,9 +220,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-fixtures
-          path: |
-            ${{ steps.paths.outputs.stage }}/targets/**/t/**
-            ${{ steps.paths.outputs.stage }}/targets/**/fixture/**
+          path: unit-artifacts/fixtures
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
