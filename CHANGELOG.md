@@ -1,7 +1,7 @@
-# Unreleased
+# v1.0.0
+- a490aa9 docs: add release note for backup, clean, and mini_windows
+- d88c74d docs: regenerate CHANGELOG
 - fb381e5 chore: unit test windows/MSVC
-
-# v1.0.0-pre
 - a31f6b2 chore: pre-release version 1.0.0
 - f41115d feat: new features and unit test
 - 960c44a fix(test): resolve remaining MSVC unit failures at the source
