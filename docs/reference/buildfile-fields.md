@@ -1,6 +1,6 @@
 # Buildfile Field Reference
 
-Reference for the Buildfile keys that satria v0.5.0 actually accepts.
+Reference for the Buildfile keys that satria v1.0.0 actually accepts.
 Keys are written as `section.subkey = value`. A few keys have per-platform
 variants (`library.<platform>`, `flags.<platform>`) and workspace-only forms
 (`<project>.<key>`); those are noted in place.

@@ -1,6 +1,6 @@
-# satria v0.6.0 — Cheatsheet
+# satria v1.0.0 — Cheatsheet
 
-Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v0.6.0 (pre-release: fitur v0.5.0 + mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, dan `use project c|cpp`); source dipakai untuk memeriksa detail implementasi yang relevan.
+Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v1.0.0 (mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, `use project c|cpp`, `release.*` single-project, dan runner unit test native); source dipakai untuk memeriksa detail implementasi yang relevan.
 
 ---
 
@@ -70,6 +70,32 @@ Tanpa Buildfile dan tanpa state `.satria` — seperti gcc yang Anda ketik
 sendiri. Flag compiler (`-O2`, `-I`) hanya lewat config `-F`. `-jN` berlaku;
 link selalu sekali di akhir. Detail: `satria help adhoc`.
 
+### Clean selektif
+
+```bash
+satria clean --skip=build,.satria
+satria -w clean --skip=build
+```
+
+`--skip` mempertahankan target yang disebut: `build`, `bin`, `lib`,
+`modules`, `compdb`, atau `satria`/`.satria`. Tanpa `--skip`, perilaku
+clean tidak berubah.
+
+### Backup & restore
+
+```bash
+satria backup                          # satria.backup.tar.gz + .sha256
+satria backup --out snap.tar.gz
+satria backup -s src include           # hanya path tertentu
+satria restore snap.tar.gz             # tolak timpa tanpa --force
+satria restore snap.tar.gz --force
+```
+
+Backup mengecualikan artefak build, `.satria/`, `.cache/`, `dist/`, dan
+`compile_commands.json`. Restore memverifikasi `<arsip>.sha256` bila ada,
+menolak entri tidak aman, dan membuang cache build agar build berikutnya
+cold.
+
 ### Lainnya
 
 ```bash
@@ -96,7 +122,18 @@ satria -w release -- name=rupa
 satria -w release -- name=rupamod target=deb
 ```
 
-`name=` wajib dan project harus ada. `target=` dapat berupa `tar` atau `deb` dan hanya berlaku untuk run tersebut.
+`name=` wajib dan project harus ada. `target=` dapat berupa `tar` atau `deb` dan hanya berlaku untuk run tersebut. Proyek tunggal memakai `satria release` (tanpa `-w`) dengan blok `release.*` di `Buildfile`.
+
+### Unit test
+
+```bash
+satria test miniws                  # seluruh suite fixture (cold + snap)
+satria test miniws -s cache_noop    # satu tes; daftar dipisah koma
+satria test miniws -j4 -b           # run latar; pantau dengan -w
+satria test -w miniws               # watcher (tidak memulai run)
+```
+
+Runner native dan berjalan di POSIX maupun Windows/MSVC; tes yang butuh POSIX membaca `@requires ... posix` dan menjadi PRECONDITION. Rincian: `docs/reference/unit-test.md`.
 
 ### Ninja conversion
 

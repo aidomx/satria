@@ -28,8 +28,10 @@ typedef enum {
   CMD_WATCH, /* pantau build background (design/background.md §3) */
   CMD_INTERACTIVE_INIT,
   CMD_TEST,
-  CMD_ADHOC, /* design/compile.md: compile/link ad-hoc (-o/-b/-F), tanpa state */
-  CMD_BENCH /* `satria bench ...`: benchmark workspace (design/bench_c.md) */
+  CMD_ADHOC,   /* design/compile.md: compile/link ad-hoc (-o/-b/-F), tanpa state */
+  CMD_BENCH,   /* `satria bench ...`: benchmark workspace (design/bench_c.md) */
+  CMD_BACKUP,  /* `satria backup`: arsip tar.gz proyek (todos/30_11_2026.md) */
+  CMD_RESTORE, /* `satria restore`: pulihkan arsip backup */
 } Command;
 
 typedef struct {
@@ -63,6 +65,7 @@ typedef struct {
   bool generate_compdb; // -g compdb
   bool watch_full;      // `satria watch --full`: stream background.log
   bool dev;             // `--dev`: abaikan release.* (WsBuildfile) / pack.* (Buildfile)
+  unsigned clean_skip;  // `clean --skip=build,.satria`: mask CLEAN_SKIP_*
 
   // Workspace specific
   const char *ws_only;      // -w <nama>
@@ -86,6 +89,12 @@ typedef struct {
   /* Bench specific (`satria bench ...` — sisa argumen diteruskan utuh) */
   int bench_argc;
   const char **bench_argv;
+
+  /* Backup/restore: sisa argumen diteruskan utuh ke command masing-masing */
+  int backup_argc;
+  const char **backup_argv;
+  int restore_argc;
+  const char **restore_argv;
 
   // Konversi Ninja/Make (-xf / -xcf)
   const char *conv_file;

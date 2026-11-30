@@ -113,7 +113,7 @@ static void sha256Final(Sha256 *s, unsigned char out[32]) {
   }
 }
 
-bool packWriteSha256(const char *path) {
+bool packSha256Hex(const char *path, char out[65]) {
   FILE *in = fopen(path, "rb");
   if (!in) return false;
 
@@ -129,19 +129,23 @@ bool packWriteSha256(const char *path) {
 
   unsigned char digest[32];
   sha256Final(&s, digest);
+  static const char hex[] = "0123456789abcdef";
+  for (int i = 0; i < 32; i++) {
+    out[i * 2] = hex[digest[i] >> 4];
+    out[i * 2 + 1] = hex[digest[i] & 0xf];
+  }
+  out[64] = '\0';
+  return true;
+}
+
+bool packWriteSha256(const char *path) {
+  char hexDigest[65];
+  if (!packSha256Hex(path, hexDigest)) return false;
 
   char sumPath[SATRIA_MAX_PATH * 2 + 8];
   snprintf(sumPath, sizeof(sumPath), "%s.sha256", path);
   FILE *out = fopen(sumPath, "w");
   if (!out) return false;
-
-  static const char hex[] = "0123456789abcdef";
-  char hexDigest[65];
-  for (int i = 0; i < 32; i++) {
-    hexDigest[i * 2] = hex[digest[i] >> 4];
-    hexDigest[i * 2 + 1] = hex[digest[i] & 0xf];
-  }
-  hexDigest[64] = '\0';
 
   const char *slash = strrchr(path, '/');
   const char *base = slash ? slash + 1 : path;

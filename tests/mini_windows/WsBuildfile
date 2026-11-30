@@ -1,0 +1,25 @@
+# mini_windows — workspace fixture untuk aturan Buildfile khusus Windows
+# (todos/30_11_2026.md). Semua aturan platform ditulis di sini; tes
+# mini_windows_posix memvalidasi bahwa suffix .windows TIDAK bocor ke POSIX,
+# tes mini_windows memvalidasi build+run di Windows/MSVC.
+use workspace
+
+projects = app
+
+compiler = cl, clang, gcc
+flags = Wall, Wextra, MMD, MP
+std = gnu11
+
+app.sources = src
+
+app.flags.windows = Wextra
+
+app.defines = APP_BUILD
+app.defines.windows = APP_ON_WINDOWS
+
+# Library sistem khas Windows; diabaikan di platform lain.
+app.library.windows = user32
+
+app.std.cl = c11
+
+app.output.binaryName = winapp

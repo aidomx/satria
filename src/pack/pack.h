@@ -25,6 +25,13 @@ bool packRun(const Config *c);
    no-op cetak "Skipped : true" di Summary. */
 bool packLastRebuilt(void);
 
+/* SHA-256 hex (64 karakter + NUL) dari isi file; false bila file tak terbaca.
+   Dipakai juga oleh backup/restore untuk verifikasi arsip. */
+bool packSha256Hex(const char *path, char out[65]);
+
+/* Tulis "<path>.sha256" (format coreutils: "<hex>  <basename>"). */
+bool packWriteSha256(const char *path);
+
 /*
  * packRunAt — fase release workspace: packRun dengan CWD PEMANGGIL
  * (root workspace), bukan root proyek. Semua path dihitung relatif root

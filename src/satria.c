@@ -117,6 +117,19 @@ int satriaRun(int argc, const char *argv[]) {
     return rc;
   }
 
+  /* backup/restore bekerja pada direktori kerja (tidak memakai -f, sudah
+     ditolak parser) dan tidak menyentuh state build. */
+  if (bs.cmd == CMD_BACKUP) {
+    rc = cmdBackup(bs.backup_argc, bs.backup_argv);
+    bootstrapCleanup(&bs);
+    return rc;
+  }
+  if (bs.cmd == CMD_RESTORE) {
+    rc = cmdRestore(bs.restore_argc, bs.restore_argv);
+    bootstrapCleanup(&bs);
+    return rc;
+  }
+
   /* design/compile.md: mode ad-hoc (-o/-b/-F) — sebelum bootstrapApply:
      tanpa evaluasi state, tanpa chdir, tanpa sentuh .satria. */
   if (bs.cmd == CMD_ADHOC) {
@@ -223,6 +236,7 @@ int satriaRun(int argc, const char *argv[]) {
       return 2;
     }
     /* Workspace logging uses the already restored WsModel (startup.state). */
+    if (bs.cmd == CMD_CLEAN) cmdCleanSkipSet(bs.clean_skip);
     rc = workspaceRun(bs.cmd == CMD_CLEAN ? "clean" : "build", bs.jobs, bs.ws_only, sel,
                       bs.ws_with_cdeps);
     if (sel) free(sel);
@@ -267,7 +281,7 @@ int satriaRun(int argc, const char *argv[]) {
     break;
 
   case CMD_CLEAN:
-    rc = cmdClean(bs.buildfile);
+    rc = cmdCleanEx(bs.buildfile, bs.clean_skip);
     break;
 
   case CMD_HELP:

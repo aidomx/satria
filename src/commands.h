@@ -64,6 +64,45 @@ int cmdBuildEx(int jobs, const char *buildfilePath, bool libOnly);
 int cmdClean(const char *buildfilePath);
 
 /*
+ * Target `clean --skip=` (bitmask): bagian yang DIPERTAHANKAN saat clean.
+ * Tanpa --skip perilaku clean tidak berubah (mask 0).
+ */
+enum {
+  CLEAN_SKIP_BUILD = 1u << 0,   /* folder build/ (outBuildDir) */
+  CLEAN_SKIP_BIN = 1u << 1,     /* folder bin/ (outBinaryDir) */
+  CLEAN_SKIP_LIB = 1u << 2,     /* folder lib/ (outLibDir) */
+  CLEAN_SKIP_MODULES = 1u << 3, /* folder modules/ (arsip embed) */
+  CLEAN_SKIP_COMPDB = 1u << 4,  /* compile_commands.json */
+  CLEAN_SKIP_SATRIA = 1u << 5,  /* .satria/ (cache, state, staging pack) */
+};
+
+/*
+ * Parse daftar dipisah koma (mis. "build,.satria") menjadi mask.
+ * false = ada nama tak dikenal; *bad menunjuk token itu di `spec`.
+ * Spasi di sekitar token diabaikan; daftar kosong valid (mask 0).
+ */
+bool cleanSkipParse(const char *spec, unsigned *outMask, const char **bad);
+
+/* Nama target yang sah, untuk pesan galat. */
+const char *cleanSkipNames(void);
+
+/* Bersihkan dengan mask skip; cmdClean = cmdCleanEx(path, 0). */
+int cmdCleanEx(const char *buildfilePath, unsigned skipMask);
+
+/* Mask aktif untuk jalur workspace (wsCleanRootOutputs/cmdsCleanRunEx). */
+void cmdCleanSkipSet(unsigned skipMask);
+unsigned cmdCleanSkipGet(void);
+
+/*
+ * `satria backup [--out <file>] [-s <path>...] [<file>]` — arsip tar.gz
+ * proyek (sumber + Buildfile), mengecualikan artefak build dan `.satria`.
+ * `satria restore <file> [--force]` — pulihkan arsip; menolak menimpa
+ * berkas yang berbeda tanpa --force. Keduanya bekerja pada direktori kerja.
+ */
+int cmdBackup(int argc, const char *const *argv);
+int cmdRestore(int argc, const char *const *argv);
+
+/*
  * Verdict byte-object antar fase workspace (library pass -> binary pass):
  * true bila object proyek yang ditulis ulang BERUBAH byte-nya, false bila
  * identik (edit komentar dsb — pass binary tidak boleh relink hanya karena

@@ -1,0 +1,69 @@
+# backup/restore (todos/30_11_2026.md): arsip tar.gz + checksum, restore
+# round-trip, penolakan menimpa tree yang berbeda tanpa --force, dan
+# backup selektif -s.
+@suite project
+@requires cold posix
+@purpose "backup/restore: round-trip, checksum, --force, dan -s"
+
+work.new backup_restore
+file.write Buildfile <<T
+use project c
+sources = src
+T
+file.write src/main.c <<T
+int main(void) { return 7; }
+T
+file.write notes.txt <<T
+catatan proyek
+T
+
+run.exec cp src/main.c main.orig as copy
+@response copy
+  rc.ok
+@end
+
+run.cmd backup --out snap.tar.gz as backup
+@response backup
+  rc.ok
+  out.contains "> Backup"
+  out.contains "> Checksum"
+@end
+@assert size(snap.tar.gz) > 0
+file.exists snap.tar.gz.sha256
+
+# Pohon yang belum berubah: restore boleh jalan tanpa --force.
+run.cmd restore snap.tar.gz as clean_restore
+@response clean_restore
+  rc.ok
+  out.contains "> Restored"
+@end
+
+# Berkas berbeda tanpa --force: ditolak dan isi tidak berubah.
+file.append src/main.c "/* local edit */"
+file.contains src/main.c local edit
+run.cmd restore snap.tar.gz as dirty
+@response dirty
+  rc.fail
+  out.contains "berbeda"
+  out.contains "--force"
+@end
+file.contains src/main.c local edit
+
+run.cmd restore snap.tar.gz --force as forced
+@response forced
+  rc.ok
+  out.contains "overwritten"
+@end
+file.same src/main.c main.orig
+
+# Backup selektif hanya memuat path yang diminta.
+run.cmd backup --out src-only.tar.gz -s src as selective
+@response selective
+  rc.ok
+@end
+run.exec tar -tzf src-only.tar.gz as listing
+@response listing
+  rc.ok
+  out.contains "src/main.c"
+  out.not-contains "Buildfile"
+@end

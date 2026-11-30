@@ -482,7 +482,7 @@ baris. Status: `unit_runner.sh` mengonsumsi parser via `tests/unit/lib/dsl.sh`
 
 Padanan C (M4a) menjaga kontrak yang sama byte-per-byte:
 ```
-gcc -std=c11 -Wall -Wextra -Isrc -o /tmp/test_parser \
+gcc -std=gnu11 -Wall -Wextra -Isrc -o /tmp/test_parser \
     tests/unit/test_parser.c src/test/parser.c && /tmp/test_parser
 ./bin/satria test --parse <file.test>          # jejak event TSV
 ./bin/satria test --parse --check <file>       # sunyi; rc 0=sah 1=salah

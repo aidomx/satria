@@ -1,5 +1,5 @@
 /* Uji unit parser DSL (src/test/parser.c). Jalankan dari root repo:
-     gcc -std=c11 -Wall -Wextra -Isrc -o /tmp/test_parser \
+     gcc -std=gnu11 -Wall -Wextra -Isrc -o /tmp/test_parser \
          tests/unit/test_parser.c src/test/parser.c
      /tmp/test_parser
    Exit 0 = semua lulus. */
@@ -202,7 +202,7 @@ int main(void) {
   runCase("set-nama-cacat", "@set 1x y\n", 1, NULL,
           "baris 1: nama variabel tidak sah: 1x\n");
   runCase("requires-cacat", "@requires foo\n", 1, NULL,
-          "baris 1: bentuk: @requires cold|snap\n");
+          "baris 1: syarat @requires tak dikenal: foo\n");
   runCase("keep-arg", "@keep x\n", 1, NULL, "baris 1: @keep tidak menerima argumen\n");
   runCase("suite-kosong", "@suite\n", 1, NULL, "baris 1: @suite memerlukan argumen\n");
   runCase("include-dua", "@include a b\n", 1, NULL,

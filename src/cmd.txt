@@ -23,7 +23,9 @@ satria init              Create a minimal Buildfile (use project)
 satria init -p [--here] [--no-run]
                           Interactive scaffold (name, language, workspace)
 satria init -w           Create WsBuildfile (workspace template)
-satria clean             Remove build artifacts
+satria clean [--skip=a,b]  Remove build artifacts (keep targets in --skip)
+satria backup [--out <file>] [-s <path>...]  Archive project sources (tar.gz)
+satria restore <file> [--force]  Restore a backup into the working directory
 satria profile <ctx>     Measure operation costs (see: help profile)
 satria trace [opts] -- <args>  Trace file access via LD_PRELOAD (see: help trace)
 satria test <args>          Run unit tests (native runner, see: help test)
@@ -41,7 +43,7 @@ satria version           Show version (alias: satria --version)
 satria self-upgrade      Upgrade satria itself
 satria self-uninstall    Remove satria and global state (requires confirmation)
 
-Topics: build, profile, workspace, init, clean, release, compdb, ninja, install, watch, trace, adhoc, bench
+Topics: build, profile, workspace, init, clean, backup, release, compdb, ninja, install, watch, trace, adhoc, bench
 ---endhelp
 
 ---build
@@ -244,10 +246,37 @@ satria clean             Remove build artifacts:
 Clean follows the active project configuration; in workspace mode
 (`satria -w clean`) it cleans every member project.
 
+--skip=<targets> keeps selected parts (comma-separated):
+  build, bin, lib, modules, compdb, satria (.satria)
+Example: `satria clean --skip=build,.satria` keeps the build tree and
+state caches, removing only bin/, lib/, modules/ and compile_commands.json.
+Without --skip, clean behaves exactly as before.
+
 While a background build is running (`background = true`), clean is
 blocked so artifacts cannot be removed mid-build — wait for it or
 check with `satria watch` (see: help watch).
 ---endclean
+
+---backup
+Backup and restore
+
+satria backup [--out <file>] [-s <path>...]
+                         Archive project sources into a .tar.gz (default
+                         satria.backup.tar.gz) plus <file>.sha256.
+                         build/, bin/, lib/, modules/, dist/, .satria/,
+                         .cache/, compile_commands.json and test build
+                         artifacts are excluded.
+  -s, --selective <path>...  Archive only the given paths
+  --out <file>               Archive path (a positional name also works)
+
+satria restore <file> [--force]
+                         Verify <file>.sha256 (when present), reject unsafe
+                         archive entries, then restore files into the
+                         working directory. Files whose content differs are
+                         only overwritten with --force; on refusal nothing
+                         is touched. Build caches are dropped afterwards so
+                         the next build is cold.
+---endbackup
 
 ---release
 Release commands (single project + workspace)
@@ -404,8 +433,9 @@ accepted as a synonym for the default run.
 The repo root is the current directory when it contains tests/unit, else
 the running binary's parent (bin/..), so `satria test` works from any
 directory inside the repo. The exit code of the runner is the exit code of
-satria. Not available on Windows (except the native `--parse` and the
-POSIX-only native paths below).
+satria. The native runner also runs on Windows/MSVC; tests that need POSIX
+facilities declare `@requires ... posix` and are reported as PRECONDITION
+(PRE) there instead of failing.
 
 Native DSL (design/unit_test_dsl.md):
 

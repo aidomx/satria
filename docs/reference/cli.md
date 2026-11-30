@@ -130,9 +130,36 @@ See [Releases](../guide/releases.md).
 
 ```bash
 satria clean
+satria clean --skip=build,.satria
+satria -w clean --skip=build
 ```
 
-Remove generated build artifacts according to the active project/workspace configuration.
+Remove generated build artifacts according to the active project/workspace
+configuration. `--skip=<targets>` keeps selected parts (comma-separated):
+`build`, `bin`, `lib`, `modules`, `compdb`, `satria` (`.satria`). Without
+`--skip`, clean behaves exactly as before.
+
+## Backup and restore
+
+```bash
+satria backup
+satria backup --out snapshot.tar.gz
+satria backup -s src include
+satria restore snapshot.tar.gz
+satria restore snapshot.tar.gz --force
+```
+
+`backup` writes a `.tar.gz` of the project sources plus a `.sha256`
+checksum, excluding build outputs (`build/`, `bin/`, `lib/`, `modules/`,
+`dist/`), `.satria/`, `.cache/`, `compile_commands.json`, and the same
+artifacts inside test fixtures. `-s/--selective` limits the archive to the
+given paths; `--out` (or a positional name) sets the archive path.
+
+`restore` verifies the checksum when `<file>.sha256` exists, rejects
+absolute/`..`/non-regular archive entries, and restores into the working
+directory. Files with different content are not overwritten unless
+`--force` is passed; a refused restore touches nothing. Build caches are
+dropped after a successful restore so the next build starts cold.
 
 ## Watch a background build
 
@@ -216,13 +243,14 @@ See `satria help adhoc` and [design/compile.md](../../design/compile.md).
 
 ```bash
 satria test miniws                 # full sweep for the miniws fixture
-satria test miniws -t cache_noop   # one test only
-satria test complexws -j 2         # whole suite, 2 jobs
+satria test miniws -s cache_noop   # one test only
+satria test complexws -j2          # whole suite, 2 jobs
 satria test -w                     # watch an active run
 ```
 
-Delegate to `scripts/unit.sh`: `<target>` is a fixture name under `tests/`,
-not a path. The exit code of the runner becomes the exit code of satria.
+The runner is native and in-process (`src/test/runner.c`), on POSIX and
+Windows/MSVC: `<target>` is a fixture name under `tests/`, not a path. The
+exit code of the runner becomes the exit code of satria.
 Tests are `.test`/`.t` DSL files under `tests/unit/common/` (classification
 in `tests/unit/classes.conf`); see [Unit Tests](unit-test) for running and
 writing them.

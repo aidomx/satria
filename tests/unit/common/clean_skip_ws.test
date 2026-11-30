@@ -1,0 +1,34 @@
+# `-w clean --skip=build`: output root build/ dipertahankan, bin/lib/modules
+# tetap dibersihkan (todos/30_11_2026.md).
+@suite workspace
+@fixture miniws
+@requires cold
+@purpose "clean --skip=build pada workspace mempertahankan build/ root"
+
+work.new clean_skip_ws
+fixture.copy
+file.append WsBuildfile flags = MMD, MP
+
+run.build as cold
+@response cold
+  rc.ok
+@end
+@assert glob(build/*) > 0
+@assert glob(bin/*) > 0
+
+run.cmd -w clean --skip=build as skipped
+@response skipped
+  rc.ok
+  out.not-contains "Emptied   : build"
+@end
+@assert glob(build/*) > 0
+@assert glob(bin/*) == 0
+@assert glob(lib/*) == 0
+
+# Tanpa --skip, build/ ikut dikosongkan (perilaku lama).
+run.cmd -w clean as plain
+@response plain
+  rc.ok
+  out.contains "Emptied   : build"
+@end
+@assert glob(build/*) == 0

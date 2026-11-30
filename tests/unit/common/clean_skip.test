@@ -1,0 +1,62 @@
+# `clean --skip=`: bagian yang disebut dipertahankan, sisanya dibersihkan
+# seperti clean biasa (todos/30_11_2026.md).
+@suite project
+@requires cold
+@purpose "clean --skip=build/.satria mempertahankan bagian yang diminta"
+
+work.new clean_skip
+file.write Buildfile <<T
+use project c
+sources = src
+c.build = true
+c.compdb = true
+T
+file.write src/main.c <<T
+int main(void) { return 0; }
+T
+
+run.build as cold
+@response cold
+  rc.ok
+@end
+@assert files(build) > 0
+@assert glob(bin/*) > 0
+
+# skip=build: build/ utuh, bin/ dikosongkan, cache dikosongkan.
+run.cmd clean --skip=build as skipbuild
+@response skipbuild
+  rc.ok
+  out.contains "Emptied"
+  out.not-contains "Emptied   : build"
+@end
+@assert files(build) > 0
+@assert glob(bin/*) == 0
+@assert size(.satria/caches/fingerprint.cache) == 0
+
+# skip=.satria: cache dipertahankan, output build dibersihkan.
+run.build as rebuilt
+@response rebuilt
+  rc.ok
+@end
+run.cmd clean --skip=.satria as skipsatria
+@response skipsatria
+  rc.ok
+@end
+@assert size(.satria/caches/fingerprint.cache) > 0
+@assert glob(build/*) == 0
+@assert glob(bin/*) == 0
+
+# Nama target tak dikenal ditolak sebelum apa pun dihapus.
+run.cmd clean --skip=foo as bad
+@response bad
+  rc.fail
+  out.contains "unknown target"
+  out.contains "build"
+@end
+
+# --skip hanya untuk clean.
+run.cmd build --skip=build as wrongcmd
+@response wrongcmd
+  rc.fail
+  out.contains "hanya berlaku"
+@end

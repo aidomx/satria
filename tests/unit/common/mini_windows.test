@@ -1,0 +1,63 @@
+# Windows/MSVC: aturan `flags.windows`, `defines.windows`, `library.windows`,
+# dan `std.cl` harus benar-benar diterapkan sehingga binary dapat dibangun
+# dan dijalankan. Di Linux/CI tanpa Windows tes ini PRECONDITION.
+#
+# Proyek ditulis inline (bukan fixture.copy) agar tes ini tidak bergantung
+# pada target fixture yang dipilih runner; `satria test mini_windows` hanya
+# memakai fixture untuk discovery.
+@suite workspace
+@requires cold windows
+@purpose "Buildfile Windows membangun dan menjalankan binary"
+
+work.new mini_windows
+file.write WsBuildfile <<T
+use workspace
+projects = app
+compiler = cl, clang, gcc
+flags = Wall, Wextra, MMD, MP
+std = gnu11
+app.sources = src
+app.flags.windows = Wextra
+app.defines = APP_BUILD
+app.defines.windows = APP_ON_WINDOWS
+app.library.windows = user32
+app.std.cl = c11
+app.output.binaryName = winapp
+T
+file.write app/src/main.c <<T
+#include <stdio.h>
+#ifndef APP_BUILD
+#error "defines = APP_BUILD tidak diterapkan"
+#endif
+int main(void) {
+#ifdef APP_ON_WINDOWS
+  printf("windows\n");
+#else
+  printf("other\n");
+#endif
+  return 0;
+}
+T
+
+run.build as cold
+@response cold
+  rc.ok
+@end
+
+run.exec bin/winapp as run
+@response run
+  rc.ok
+  out.contains windows
+  out.not-contains other
+@end
+
+run.build as noop
+@response noop
+  rc.ok
+  out.contains "Nothing to build"
+@end
+
+run.cmd -w clean as cleaned
+@response cleaned
+  rc.ok
+@end

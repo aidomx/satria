@@ -32,14 +32,13 @@ cd hello && satria init && satria   # produces bin/hello
   quick.conf`) behaves like the gcc command you would have typed yourself:
   no Buildfile, no `.satria` state.
 - **`satria test`** — runs the unit-test suite for a fixture (`satria test
-  miniws`, `-t <name>`, `-j N`, `-w` to watch); tests are written in the
+  miniws`, `-s <name>`, `-j N`, `-w` to watch); tests are written in the
   `.test` DSL, not shell.
 
 ## Documentation
 
 Note: the guide and reference pages are synced with the current code
-(v0.6.0); version numbers inside examples are illustrative. Newer features
-(ad-hoc compile, `--dev`, unit-test DSL) have their own pages. The newest
+(v1.0.0); version numbers inside examples are illustrative. The newest
 specs always live in the repository's `design/` folder
 (`design/packaging.md`, `design/README.md` and friends).
 
@@ -77,11 +76,11 @@ specs always live in the repository's `design/` folder
 
 ## Version scope
 
-This snapshot documents **satria v0.6.0 (pre-release)**: the v0.5.0
-feature set plus
+This snapshot documents **satria v1.0.0**: the stable feature set with
 ad-hoc compile (`-o`/`-b`/`-F`), `--dev`, project language selection
-(`use project c|cpp`), the unit-test DSL and `satria test`, unique members
-in static-library archives, and the refreshed CLI reference. Features
-still in flux are documented in the repository `design/` folder. Source,
+(`use project c|cpp`), the native unit-test runner and `.test` DSL on POSIX
+and Windows/MSVC, single-project `release.*`, unique members in
+static-library archives, and the refreshed CLI reference. Features still
+in flux are documented in the repository `design/` folder. Source,
 issues, and the latest design notes live on
 [GitHub - aidomx/satria](https://github.com/aidomx/satria).

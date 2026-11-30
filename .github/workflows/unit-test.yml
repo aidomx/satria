@@ -20,6 +20,10 @@
 #
 # Log dan fixture diunggah walau langkah sebelumnya gagal. `include-hidden-files`
 # wajib agar `.satria` ikut. Ringkasan .satria tes gagal juga dicetak di log job.
+#
+# Suite `mini_windows` selalu dijalankan di Windows/MSVC sebagai langkah
+# tersendiri (kecuali suite utama memang mini_windows), dengan log
+# `unit-mini-windows.log` yang ikut diperiksa dan diunggah.
 name: Unit test (manual, Windows/MSVC)
 
 on:
@@ -71,6 +75,7 @@ jobs:
           WS="$(cygpath -u "$GITHUB_WORKSPACE")"
           echo "log=$WS/unit-test.log" >> "$GITHUB_OUTPUT"
           echo "logw=$(cygpath -w "$WS/unit-test.log")" >> "$GITHUB_OUTPUT"
+          echo "logwin=$WS/unit-mini-windows.log" >> "$GITHUB_OUTPUT"
           echo "stage=$(cygpath -w /tmp/satria-unit)" >> "$GITHUB_OUTPUT"
           echo "stageu=/tmp/satria-unit" >> "$GITHUB_OUTPUT"
 
@@ -134,6 +139,18 @@ jobs:
           echo "> bin/satria.exe test -w $SUITE --verbose"
           bin/satria.exe test -w "$SUITE" --verbose
 
+      # Langkah terpisah: aturan Buildfile khusus Windows (flags.windows,
+      # defines.windows, library.windows, std.cl) harus terbukti bisa
+      # membangun dan menjalankan binary di MSVC, terlepas dari suite yang
+      # dipilih lewat input. Dilewati bila suite utama sudah mini_windows.
+      - name: Jalankan suite mini_windows (Windows/MSVC)
+        if: ${{ always() && inputs.suite != 'mini_windows' }}
+        shell: bash
+        run: |
+          WINLOG="${{ steps.paths.outputs.logwin }}"
+          echo "> bin/satria.exe test mini_windows -j$JOBS -o $WINLOG"
+          bin/satria.exe test mini_windows -j"$JOBS" -o "$WINLOG"
+
       - name: Hasil (Ringkasan dari log run)
         if: ${{ always() }}
         shell: bash
@@ -155,6 +172,19 @@ jobs:
             exit 1
           fi
           echo "$line" | grep -q 'FAIL=0 ' || { echo "::error::ada tes gagal"; exit 1; }
+
+          # Suite mini_windows dijalankan di langkah terpisah; periksa juga
+          # ringkasannya bila langkah itu berjalan.
+          WINLOG="${{ steps.paths.outputs.logwin }}"
+          if [ -f "$WINLOG" ]; then
+            wline="$(grep -a '^Ringkasan:' "$WINLOG" | tail -1)"
+            echo "mini_windows: $wline"
+            if [ -z "$wline" ]; then
+              echo "::error::run mini_windows belum selesai atau tidak menulis ringkasan"
+              exit 1
+            fi
+            echo "$wline" | grep -q 'FAIL=0 ' || { echo "::error::ada tes mini_windows gagal"; exit 1; }
+          fi
 
       - name: Ringkasan .satria tes gagal (log job)
         if: ${{ failure() }}
@@ -185,6 +215,7 @@ jobs:
           mkdir -p "$OUT/logs" "$OUT/fixtures"
           STAGEU="${{ steps.paths.outputs.stageu }}"
           [ -f "${{ steps.paths.outputs.log }}" ] && cp -a "${{ steps.paths.outputs.log }}" "$OUT/logs/" || true
+          [ -f "${{ steps.paths.outputs.logwin }}" ] && cp -a "${{ steps.paths.outputs.logwin }}" "$OUT/logs/" || true
           if [ -d "$STAGEU/targets" ]; then
             cp -a "$STAGEU/targets" "$OUT/logs/targets-log-tmp" 2>/dev/null || true
             # hanya folder log untuk unggahan log

@@ -4,6 +4,13 @@ Dengan unit test yang terstruktur dan fleksibel, memungkinkan ditemukannya regre
 
 Tujuan utamanya bukan sekadar memastikan command berhasil dijalankan, tetapi menguji perilaku Satria, termasuk cold build, warmstart, incremental build, cache, dependency, dan workspace.
 
+> **Status:** dokumen ini merekam desain awal runner berbasis `scripts/unit.sh`.
+> Runner sekarang native dan berjalan in-process (`src/test/runner.c`, `exec.c`,
+> `eval.c`) lewat `satria test`, di POSIX maupun Windows/MSVC. Penyebutan
+> `scripts/unit.sh` atau `unit_dev.sh` di bawah adalah sejarah, bukan jalur yang
+> dipakai. Spesifikasi DSL aktual ada di `design/unit_test_dsl.md`, ringkasan
+> pengguna di `docs/reference/unit-test.md`.
+
 # 1. Daftar Unit Test
 
 «"location: tests/unit/"»

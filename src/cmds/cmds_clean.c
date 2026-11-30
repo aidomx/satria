@@ -26,11 +26,74 @@
 
 /* ==================== clean ==================== */
 
+/* Mask `clean --skip=`: bagian yang dipertahankan (todos/30_11_2026.md).
+   Proses satria menjalankan satu command, jadi satu variabel global cukup;
+   jalur workspace membacanya lewat cmdCleanSkipGet (ws_clean/ws_exec). */
+static unsigned g_cleanSkip = 0;
+
+void cmdCleanSkipSet(unsigned skipMask) {
+  g_cleanSkip = skipMask;
+}
+unsigned cmdCleanSkipGet(void) {
+  return g_cleanSkip;
+}
+
+const char *cleanSkipNames(void) {
+  return "build, bin, lib, modules, compdb, satria(.satria)";
+}
+
+bool cleanSkipParse(const char *spec, unsigned *outMask, const char **bad) {
+  unsigned mask = 0;
+  const char *p = spec ? spec : "";
+  *outMask = 0;
+  while (*p) {
+    const char *comma = strchr(p, ',');
+    size_t len = comma ? (size_t)(comma - p) : strlen(p);
+    const char *s = p;
+    size_t n = len;
+    while (n && (*s == ' ' || *s == '\t')) {
+      s++;
+      n--;
+    }
+    while (n && (s[n - 1] == ' ' || s[n - 1] == '\t'))
+      n--;
+    if (n == 0) { /* token kosong (mis. "build,,bin") = salah tulis */
+      *bad = p;
+      return false;
+    }
+    if (n == 5 && strncmp(s, "build", n) == 0)
+      mask |= CLEAN_SKIP_BUILD;
+    else if (n == 3 && strncmp(s, "bin", n) == 0)
+      mask |= CLEAN_SKIP_BIN;
+    else if (n == 3 && strncmp(s, "lib", n) == 0)
+      mask |= CLEAN_SKIP_LIB;
+    else if (n == 7 && strncmp(s, "modules", n) == 0)
+      mask |= CLEAN_SKIP_MODULES;
+    else if (n == 6 && strncmp(s, "compdb", n) == 0)
+      mask |= CLEAN_SKIP_COMPDB;
+    else if ((n == 6 && strncmp(s, "satria", n) == 0) || (n == 7 && strncmp(s, ".satria", n) == 0))
+      mask |= CLEAN_SKIP_SATRIA;
+    else {
+      *bad = s;
+      return false;
+    }
+    if (!comma) break;
+    p = comma + 1;
+  }
+  *outMask = mask;
+  return true;
+}
+
 int cmdClean(const char *buildfilePath) {
+  return cmdCleanEx(buildfilePath, 0);
+}
+
+int cmdCleanEx(const char *buildfilePath, unsigned skipMask) {
   /* design/background.md §4.4: clean diblokir selama build background
      berjalan — artefak tidak boleh dihapus di tengah build. */
   int gate = bgCleanGate(BG_SINGLE);
   if (gate >= 0) return gate;
+  cmdCleanSkipSet(skipMask);
   Config c = configDefaults();
   if (!loadConfig(&c, buildfilePath)) return 1;
   return cmdsCleanRun(&c);
@@ -129,9 +192,18 @@ int cmdsCleanRunEx(const Config *c, bool *anyOut) {
      perlu membuatnya ulang. modules/ hanya berisi arsip embed hasil generate
      (dibuat ulang oleh build), bukan input. "." dan path kosong ditolak. */
   if (c->cleanBuildDir) {
-    const char *emptied[] = {c->outBuildDir, c->outBinaryDir, c->outLibDir, "modules"};
+    struct {
+      const char *dir;
+      unsigned skip;
+    } emptied[] = {
+        {c->outBuildDir, CLEAN_SKIP_BUILD},
+        {c->outBinaryDir, CLEAN_SKIP_BIN},
+        {c->outLibDir, CLEAN_SKIP_LIB},
+        {"modules", CLEAN_SKIP_MODULES},
+    };
     for (int i = 0; i < (int)(sizeof(emptied) / sizeof(emptied[0])); i++) {
-      const char *d = emptied[i];
+      const char *d = emptied[i].dir;
+      if (g_cleanSkip & emptied[i].skip) continue; /* --skip: dipertahankan */
       if (!d[0] || strcmp(d, ".") == 0 || !safeRelative(d) || !fsDirExists(d)) continue;
       int removed = 0;
       bool ok = cmdsEmptyDir(d, &removed);
@@ -141,7 +213,8 @@ int cmdsCleanRunEx(const Config *c, bool *anyOut) {
       }
     }
   }
-  if (c->cleanCompileCommands && fsFileExists("compile_commands.json")) {
+  if (!(g_cleanSkip & CLEAN_SKIP_COMPDB) && c->cleanCompileCommands &&
+      fsFileExists("compile_commands.json")) {
     fsRemoveFile("compile_commands.json");
     printf("> Removed   : compile_commands.json\n");
     any = true;
@@ -155,7 +228,7 @@ int cmdsCleanRunEx(const Config *c, bool *anyOut) {
      sendiri TIDAK disentuh: setelah clean, optsRouterValidate gagal (grup
      proyek hilang dari caches) -> run berikutnya tidak boleh no-op, lalu
      build sukses merekam ulang entri + router. */
-  if (fsDirExists(WS_CACHES_DIR)) {
+  if (!(g_cleanSkip & CLEAN_SKIP_SATRIA) && fsDirExists(WS_CACHES_DIR)) {
     List cdirs = {0}, cfiles = {0};
     fsListDir(WS_CACHES_DIR, &cdirs, &cfiles);
     int n = 0;
@@ -175,7 +248,7 @@ int cmdsCleanRunEx(const Config *c, bool *anyOut) {
   }
   /* Mode workspace: state fast & snapshot source per proyek ikut dibuang
      (root-centric) — clean berarti build berikutnya mulai dari nol. */
-  if (cmdsStateWsProject()) {
+  if (!(g_cleanSkip & CLEAN_SKIP_SATRIA) && cmdsStateWsProject()) {
     static const char *wsLeaves[] = {"ws.state", "src", NULL};
     for (int i = 0; wsLeaves[i]; i++) {
       if (stateBlobExists(cmdsStateWsProject(), wsLeaves[i])) {
@@ -191,14 +264,14 @@ int cmdsCleanRunEx(const Config *c, bool *anyOut) {
      basi atau dari mesin lain otomatis dibuang dan diprobe ulang. */
   /* Staging packaging (.satria/pack) adalah cache — artefak final di dist/
      TIDAK disentuh (bisa jadi dirujuk embedded.* proyek lain). */
-  if (fsDirExists(".satria/pack")) {
+  if (!(g_cleanSkip & CLEAN_SKIP_SATRIA) && fsDirExists(".satria/pack")) {
     fsRemoveTree(".satria/pack");
     printf("> Removed   : .satria/pack\n");
     any = true;
   }
   /* Sisa state lama (audit): file tulisan versi lama yang sudah digantikan
      blob/store — dibuang juga saat clean (lihat cmdsLegacyStateSweep). */
-  cmdsLegacyStateSweep();
+  if (!(g_cleanSkip & CLEAN_SKIP_SATRIA)) cmdsLegacyStateSweep();
   /* startup.state TIDAK dihapus clean: workspaceRun (mode ws) menyinkronkannya
      dengan WsBuildfile sebelum clean berjalan (design/startup.md §6). */
   if (anyOut) *anyOut = any;

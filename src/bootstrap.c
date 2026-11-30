@@ -67,8 +67,8 @@ static bool parseJobsArg(const char *inlineVal, bool hasInline, int *outJobs, co
 /* Kata yang berarti command (bukan nama proyek) setelah `-w`. */
 static bool bootstrapIsCommandWord(const char *s) {
   static const char *const kCommands[] = {
-    "build", "clean", "init", "help", "version", "--version", "release", "watch", "log", "trace",
-    "test",
+      "build", "clean", "init",  "help", "version", "--version", "release",
+      "watch", "log",   "trace", "test", "backup",  "restore",
   };
   for (size_t k = 0; k < sizeof(kCommands) / sizeof(kCommands[0]); k++)
     if (strcmp(s, kCommands[k]) == 0) return true;
@@ -319,6 +319,28 @@ int bootstrapParse(int argc, const char *argv[], Bootstrap *bs) {
       continue;
     }
 
+    /* `clean --skip=<target,...>`: pertahankan bagian tertentu saat clean
+       (todos/30_11_2026.md). Daftar divalidasi di fase Parse — murni teks,
+       tanpa filesystem — supaya nama salah gagal sebelum apa pun dihapus. */
+    if (strcmp(a, "--skip") == 0 || strncmp(a, "--skip=", 7) == 0) {
+      const char *spec = a[6] == '=' ? a + 7 : (i + 1 < argc ? argv[++i] : NULL);
+      if (!spec) {
+        fprintf(stderr, "satria: --skip requires a comma-separated list (%s)\n", cleanSkipNames());
+        return 2;
+      }
+      if (!spec[0]) {
+        fprintf(stderr, "satria: --skip requires a non-empty list (%s)\n", cleanSkipNames());
+        return 2;
+      }
+      const char *bad = NULL;
+      if (!cleanSkipParse(spec, &bs->clean_skip, &bad)) {
+        fprintf(stderr, "satria: --skip: unknown target '%.*s' (valid: %s)\n",
+                (int)(strcspn(bad, ",")), bad, cleanSkipNames());
+        return 2;
+      }
+      continue;
+    }
+
     if (!cmd) {
       cmd = a;
       /* `profile` diagnostik berdiri sendiri (design/profile.md): SEMUA
@@ -357,6 +379,22 @@ int bootstrapParse(int argc, const char *argv[], Bootstrap *bs) {
         bs->cmd = CMD_BENCH;
         bs->bench_argv = argv + i + 1;
         bs->bench_argc = argc - i - 1;
+        brokeAtProfile = true;
+        break;
+      }
+      /* `backup`/`restore` berdiri sendiri: sisa argumen (-s/--out/--force)
+         milik command, bukan opsi global (todos/30_11_2026.md). */
+      if (strcmp(a, "backup") == 0) {
+        bs->cmd = CMD_BACKUP;
+        bs->backup_argv = argv + i + 1;
+        bs->backup_argc = argc - i - 1;
+        brokeAtProfile = true;
+        break;
+      }
+      if (strcmp(a, "restore") == 0) {
+        bs->cmd = CMD_RESTORE;
+        bs->restore_argv = argv + i + 1;
+        bs->restore_argc = argc - i - 1;
         brokeAtProfile = true;
         break;
       }
@@ -445,6 +483,18 @@ int bootstrapParse(int argc, const char *argv[], Bootstrap *bs) {
 
   if (bs->ws_with_cdeps && !bs->want_workspace) {
     fprintf(stderr, "satria: --with-cdeps requires -w (workspace mode)\n");
+    return 2;
+  }
+  /* --skip hanya bermakna untuk clean; menolak lebih awal mencegah kesan
+     flag diterima padahal diabaikan. */
+  if (bs->clean_skip && bs->cmd != CMD_CLEAN) {
+    fprintf(stderr, "satria: --skip hanya berlaku untuk 'satria clean'\n");
+    return 2;
+  }
+  /* backup/restore bekerja pada direktori kerja; -f (chdir) kontradiktif. */
+  if (haveF && (bs->cmd == CMD_BACKUP || bs->cmd == CMD_RESTORE)) {
+    fprintf(stderr, "satria: %s bekerja pada direktori kerja (tidak memakai -f)\n",
+            bs->cmd == CMD_BACKUP ? "backup" : "restore");
     return 2;
   }
   if (bs->jobs < 1) {
