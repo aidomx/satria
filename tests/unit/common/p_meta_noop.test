@@ -9,6 +9,7 @@
 @fixture miniws
 @requires snap
 @purpose "Metadata P: no-op P-fast, refresh saat sentuh, tolak saat rusak, upgrade format lama"
+@keep
 
 work.new
 fixture.copy

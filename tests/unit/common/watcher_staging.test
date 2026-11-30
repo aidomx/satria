@@ -9,6 +9,7 @@
 @suite project
 @requires snap
 @purpose "Watcher staging: header/entri/summary, multi-watch, lock basi, pemilihan target"
+@keep
 
 work.new
 @set st work(stage)

@@ -9,6 +9,7 @@
 @requires cold
 @purpose "report.blob/artifact.cache: terbentuk saat build, diputar saat no-op, menjaga no-op release"
 
+@keep
 # ===================== workspace: report.blob =====================
 work.new
 fixture.copy

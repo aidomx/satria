@@ -6,6 +6,7 @@
 @fixture miniws
 @purpose "Cache no-op: valid, invalidasi, cache rusak, format SATRIASRC2"
 @requires snap
+@keep
 
 work.new
 fixture.copy
