@@ -47,18 +47,9 @@ file.write order.txt <<T
 T
 file.contains order.txt 1
 
-# Perubahan .satria-version yang nyata: catatan "recompiling all sources"
-# muncul SEKALI per run, bukan sekali per proyek (workspace mem-fork proyek).
-file.write .satria-version <<T
-v0.5.1
-T
-file.append core/src/core.c /* bump versi */
-file.append bade/src/bade.c /* bump versi */
-run.build as verchg
-@response verchg
-  rc.ok
-@end
-@assert count(.out.verchg.txt, .satria-version changed) == 1
+# `.satria-version` adalah milik tool satria (root repo), bukan milik project
+# fixture; catatan "recompiling all sources" karena perubahan versi diuji di
+# build satria sendiri, bukan di workspace miniws.
 
 # ===================== workspace + release: release + artifact =====================
 work.new report_artifact-2

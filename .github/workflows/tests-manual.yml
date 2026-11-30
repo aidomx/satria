@@ -17,9 +17,10 @@
 #     membuat `out.matches ^startup$` gagal), `glob()` kini berfungsi di
 #     Windows (sebelumnya selalu 0), dan tes watcher tak lagi memakai
 #     `kill -0` (penanda hidup = berkas lock).
-#   - Masih diselidiki: watcher_staging (lock pasca-stop), report_artifact
-#     (`.satria-version changed`), cache_noop/p_meta_noop (edit isi sumber
-#     tidak membatalkan no-op), trace_src_sync (byte header generator).
+#   - Akar lima FAIL terakhir: `project(p).source` menyertakan kolom object
+#     (path berisi TAB), path absolut Windows ditempel ke WORK, lock watcher
+#     yang dibunuh TerminateProcess, dan `.satria-version` yang bukan milik
+#     project fixture (blok itu dicabut dari report_artifact).
 #   - Python 3.12 dipasang eksplisit: `run.exec python3 meta_tools.py` dipakai
 #     p_meta_noop dan opts_sources_sync.
 #

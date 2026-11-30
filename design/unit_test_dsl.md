@@ -185,7 +185,8 @@ executable relatif di `cwd` anak), jadi `bin/<nama>` tetap jalan di kedua OS.
 ## Ekspresi (L3)
 
 - **Selektor**: `project(p).source|sources|binary|dir|embedded|stamp|archive`
-  (sources.tsv + micro-read WsBuildfile, perilaku `lib/layout.sh` termasuk
+  (`sources.tsv` proyek<TAB>sumber<TAB>object: `source`/`sources` memakai
+  kolom sumber saja; micro-read WsBuildfile, perilaku `lib/layout.sh` termasuk
   fallback proyek-pertama; `embedded.c` selalu di-skip) dan `repo(<rel>)`
   (berkas di UNIT_REPO, untuk cmdhelp/trace_src_sync), `work(<rel>)`
   (berkas/berkasar di WORK, mendukung path absolut), `ws(<kunci-WsBuildfile>)`

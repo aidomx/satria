@@ -36,9 +36,12 @@ exec:
 
 eval:
   Selektor `project()/repo()/work()/ws()` menghasilkan path relatif terhadap
-  WORK atau absolut. Predikat `glob()` satu level direktori: POSIX memakai
-  `glob(3)`, Windows memakai pencocokan internal (`*`, `?`) karena MSVC tidak
-  menyediakan `glob()`.
+  WORK atau absolut; path absolut gaya Windows (`D:/...`, `\\...`) tidak
+  boleh ditempel lagi ke WORK. `project(p).source` mengambil kolom sumber
+  sources.tsv saja (proyek<TAB>sumber<TAB>object) agar path tidak berisi TAB.
+  Predikat `glob()` satu level direktori: POSIX memakai `glob(3)`, Windows
+  memakai pencocokan internal (`*`, `?`) karena MSVC tidak menyediakan
+  `glob()`.
 
 port:
   Berkas data (rekaman `background.startup`, cache, report blob, `sources.tsv`)
@@ -56,6 +59,9 @@ port:
 - `run.exec` tidak boleh mengabsolutkan nama program tanpa pemisah direktori
   (kalau tidak, `awk`/`sed`/`tar` gagal di PATH).
 - Log/berkas fixture selalu path absolut di CI Windows agar artefak terunggah.
+- `.satria-version` adalah milik tool satria di root repo, bukan berkas
+  project fixture; tes workspace tidak menulisnya untuk memancing catatan
+  versi.
 
 ## Related tests
 

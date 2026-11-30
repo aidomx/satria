@@ -159,7 +159,15 @@ bool dslTruthy(const char *s) {
 }
 
 const char *dslWPath(DslCtx *c, const char *p, char *buf, size_t n) {
-  if (p[0] == '/') {
+  bool abs = p[0] == '/';
+#ifdef _WIN32
+  /* Path hasil repo()/work() bergaya `D:/...`; tanpa ini path absolut Windows
+     dianggap relatif dan ditempel ke WORK (file tidak ditemukan). */
+  if (!abs && p[0] == '\\') abs = true;
+  if (!abs && ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) && p[1] == ':')
+    abs = true;
+#endif
+  if (abs) {
     copyStr(buf, n, p);
     return buf;
   }
@@ -750,7 +758,15 @@ static bool projPaths(DslCtx *c, const char *proj, List *out, char *wantOut,
     if (!end) end = line + strlen(line);
     char *tab = memchr(line, '\t', (size_t)(end - line));
     if (tab && (size_t)(tab - line) == wantLen && memcmp(line, want, wantLen) == 0) {
-      char *tmp = dupN(tab + 1, (size_t)(end - (tab + 1)));
+      /* sources.tsv: proyek<TAB>sumber<TAB>object. Ambil kolom sumber saja;
+         menyertakan kolom object membuat path berisi TAB (gagal dibuka di
+         Windows, dan di POSIX membuat berkas sampah yang mengubah mtime
+         direktori). */
+      char *src = tab + 1;
+      char *srcEnd = memchr(src, '\t', (size_t)(end - src));
+      if (!srcEnd) srcEnd = end;
+      while (srcEnd > src && srcEnd[-1] == '\r') srcEnd--;
+      char *tmp = dupN(src, (size_t)(srcEnd - src));
       if (tmp) {
         listAdd(out, tmp);
         free(tmp);
