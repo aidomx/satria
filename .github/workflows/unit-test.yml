@@ -1,0 +1,197 @@
+# Unit test manual (Windows/MSVC) dengan input yang bisa diisi. Hanya workflow_dispatch.
+#
+#   gh workflow run unit-test.yml \
+#     -F suite="miniws" \
+#     -F scenario="background,background_watch" \
+#     -F background=true \
+#     -F keep=true
+#
+# Input:
+#   suite      nama target di tests/ (mis. miniws)
+#   scenario   daftar tes dipisah koma (-s); kosong = semua tes target
+#   background true  -> `satria test <suite> -b` (run latar) lalu
+#                       `satria.exe test -w <suite> --verbose` (pantau, cetak
+#                       detail kegagalan). Run dihitung dari unit.log.
+#              false -> `satria.exe test <suite>` di foreground.
+#   keep       true  -> pertahankan semua work dir (.satria, build, input) lewat
+#                       --keep, lulus atau gagal. Artefak `unit-fixtures-msvc`
+#                       diunggah juga bila keep=true (selalu diunggah bila gagal).
+#   jobs       batas job satria per tes (-j), default 2.
+#
+# Log dan fixture diunggah walau langkah sebelumnya gagal. `include-hidden-files`
+# wajib agar `.satria` ikut. Ringkasan .satria tes gagal juga dicetak di log job.
+name: Unit test (manual, Windows/MSVC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        type: string
+        description: "Target fixture di tests/ (mis. miniws)"
+        required: true
+        default: "miniws"
+      scenario:
+        type: string
+        description: "Tes dipisah koma untuk -s (kosong = semua)"
+        required: false
+        default: ""
+      background:
+        type: boolean
+        description: "Jalankan di background lalu pantau dengan `test -w --verbose`"
+        required: false
+        default: false
+      keep:
+        type: boolean
+        description: "Pertahankan semua work dir (--keep)"
+        required: false
+        default: false
+      jobs:
+        type: string
+        description: "Batas job satria per tes (-j)"
+        required: false
+        default: "2"
+
+jobs:
+  unit:
+    runs-on: windows-latest
+    env:
+      SUITE: ${{ inputs.suite }}
+      SCENARIO: ${{ inputs.scenario }}
+      KEEP: ${{ inputs.keep }}
+      BACKGROUND: ${{ inputs.background }}
+      JOBS: ${{ inputs.jobs }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan path (absolut, gaya POSIX dan Windows)
+        shell: bash
+        id: paths
+        run: |
+          WS="$(cygpath -u "$GITHUB_WORKSPACE")"
+          echo "log=$WS/unit-test.log" >> "$GITHUB_OUTPUT"
+          echo "logw=$(cygpath -w "$WS/unit-test.log")" >> "$GITHUB_OUTPUT"
+          echo "stage=$(cygpath -w /tmp/satria-unit)" >> "$GITHUB_OUTPUT"
+          echo "stageu=/tmp/satria-unit" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pastikan perintah python3 tersedia
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1; then
+            python3 --version
+            exit 0
+          fi
+          py="$(command -v python)"
+          bindir="$RUNNER_TEMP/pybin"
+          mkdir -p "$bindir"
+          cp "$py" "$bindir/python3.exe"
+          echo "$(cygpath -w "$bindir")" >> "$GITHUB_PATH"
+          "$bindir/python3.exe" --version
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Bootstrap build (install.ps1 --dev)
+        shell: pwsh
+        env:
+          CC: cl
+          SATRIA_VERSION: ${{ github.ref_name }}
+        run: ./install.ps1 --dev
+
+      - name: Smoke test version
+        shell: bash
+        run: ./bin/satria.exe version
+
+      - name: Jalankan unit test (foreground)
+        if: ${{ !inputs.background }}
+        shell: bash
+        run: |
+          args=(test "$SUITE" -j "$JOBS" -o "${{ steps.paths.outputs.log }}")
+          [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
+          [ "$KEEP" = "true" ] && args+=(--keep)
+          echo "> bin/satria.exe ${args[*]}"
+          bin/satria.exe "${args[@]}"
+
+      - name: Jalankan unit test (background) lalu pantau --verbose
+        if: ${{ inputs.background }}
+        shell: bash
+        run: |
+          args=(test "$SUITE" -j "$JOBS" -b)
+          [ -n "$SCENARIO" ] && args+=(-s "$SCENARIO")
+          [ "$KEEP" = "true" ] && args+=(--keep)
+          echo "> bin/satria.exe ${args[*]}"
+          bin/satria.exe "${args[@]}"
+          echo "> bin/satria.exe test -w $SUITE --verbose"
+          bin/satria.exe test -w "$SUITE" --verbose
+
+      - name: Hasil (Ringkasan dari log run)
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          if [ "$BACKGROUND" = "true" ]; then
+            LOG="${{ steps.paths.outputs.stageu }}/targets/$SUITE/log/unit.log"
+          else
+            LOG="${{ steps.paths.outputs.log }}"
+          fi
+          echo "log: $LOG"
+          if [ ! -f "$LOG" ]; then
+            echo "::error::log run tidak ditemukan: $LOG"
+            exit 1
+          fi
+          line="$(grep -a '^Ringkasan:' "$LOG" | tail -1)"
+          echo "$line"
+          if [ -z "$line" ]; then
+            echo "::error::run belum selesai atau tidak menulis ringkasan"
+            exit 1
+          fi
+          echo "$line" | grep -q 'FAIL=0 ' || { echo "::error::ada tes gagal"; exit 1; }
+
+      - name: Ringkasan .satria tes gagal (log job)
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          STAGE="$(cygpath -u '${{ steps.paths.outputs.stage }}')"
+          for w in "$STAGE"/targets/*/t/*; do
+            [ -d "$w" ] || continue
+            echo "::group::work: $w"
+            if [ -d "$w/.satria" ]; then
+              (cd "$w/.satria" && find . -maxdepth 2 -printf '%10s  %p\n' 2>/dev/null | sort -k2 | head -200) || true
+            else
+              echo "(tidak ada .satria)"
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Unggah log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-log
+          path: |
+            ${{ steps.paths.outputs.log }}
+            ${{ steps.paths.outputs.stage }}/targets/**/log/**
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Unggah fixture (gagal atau keep=true)
+        if: ${{ always() && (failure() || inputs.keep) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-fixtures
+          path: |
+            ${{ steps.paths.outputs.stage }}/targets/**/t/**
+            ${{ steps.paths.outputs.stage }}/targets/**/fixture/**
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
