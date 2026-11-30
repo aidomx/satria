@@ -1,4 +1,48 @@
+# Unreleased
+- fb381e5 chore: unit test windows/MSVC
+
+# v1.0.0-pre
+- a31f6b2 chore: pre-release version 1.0.0
+- f41115d feat: new features and unit test
+- 960c44a fix(test): resolve remaining MSVC unit failures at the source
+- 55f32ad feat(test): port gen tracer with c from bash script
+- b2f270e chore(tests): add @keep for debugging
+- 963ec29 fix(ci): runner not detected
+- badd3c8 fix(ci): remove whitespace
+- 1a51bb7 fix(ci): ENOENT and rootDirectory
+- 38c9789 ci: unit test manual
+- e16b370 feat(test): verbose for watch
+- 7d55c8b fix(test): watch process line
+- 33d4cfd chore(test): add @keep
+- e97506d chore: revert
+- 1573bbf ci: keep fixture
+- ebe96e3 fix(tests): exec crlf on windows
+- b069ee4 ci: provide python3 for meta_tools unit tests
+- 4dcb955 fix(test): port MSVC unit suite remaining failures
+- 1c05ade fix: strtok_r reference
+- cd1ca23 docs(ci): update Windows manual test expectations
+- 36d5c19 fix(cache): open data files in binary mode to prevent CRLF on Windows
+- 0e0a94e fix(test): resolve run.exec/run.execbg program to absolute path
+- c0efd83 feat(test): support multi-token @requires with platform filtering
+- 4786b28 chore: test manual with native
+- 55dcf24 fix(tests): fallback binary for windows/MSVC
+- 57936bc fix: gmtime for windows
+- b55419c feat: unit test support for Windows
+- cf611a5 chore(workflow): try use bin/satria.exe
+- 2218ebe feat: release support for single projects, and a `release_single.test` unit test to check for regressions
+- 9a0bd81 chore: add to track for problems/{24_11_2026,29_11_2026}.md, todos/stabilitas.md
+- 3c0070d feat: check Satria's stability before the v1.0.0 release
+- 5498c98 Fix: Fixed several issues: - rolling was not active on Benchmark - `satria/bade` was not working as expected - moving files did not trigger a rebuild - changing the word `aksi` to `action` - changing `SATRIA_WS_PLAN` to `SATRIA_PLAN` removed the ambiguity and ambiguity of whether a single project or a workspace uses both.
+- 8cdb65d fix: duplicate headers on progress compile
+- b02a6c7 fix(report): hindari catatan versi palsu dan hitung arsip cached
+- cd120cc Create CNAME
+- 0cad2aa chore: remove dupl print Linking
+- 01d357c fix: remove DEPS_MAX_NODES and move to dynamic
+- 616d20b fix(bench): fixed generator ninja only for 10k source
+- 15d22a2 chore: optimize edit+relink on single project
+
 # v0.6.8
+- 9c822f0 chore: changelog v0.6.8
 - 9699b18 fix(watch): replace POSIX-only APIs with portable wrappers
 - 6e82eda chore: add fixed windows clock time
 - 51c9600 fix: windows clock time portable
