@@ -1,4 +1,0 @@
-satria docs v1.0.0
-Documentation snapshot based on satria v1.0.0 — syncs the v1.0.0 feature set
-including the native unit-test runner (Linux/macOS/Windows), single-project
-`release.*`, the `.test` DSL, and the ad-hoc compile mode (-o/-b/-F).

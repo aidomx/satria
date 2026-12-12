@@ -1,0 +1,5 @@
+<div id="@notfound" class="Missing">
+  <h1>Page not found</h1>
+  <p>The document <code>{{path}}</code> is not in <code>res/</code>.</p>
+  <p><a href="/">Back to the start page</a></p>
+</div>

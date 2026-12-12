@@ -3,9 +3,9 @@
 **A simple builder for you.**
 
 satria is a declarative build tool for C (and C++) projects. A project is
-described by a `Buildfile`; satria handles compilation, dependency
-tracking, incremental builds, libraries, workspaces, embedded assets,
-compile_commands, and packaging — with no cmake/make layer of your own.
+described by a `Buildfile`; satria handles compilation, dependency tracking,
+incremental builds, libraries, workspaces, embedded assets, compile commands,
+and packaging — with no cmake/make layer of your own.
 
 ```bash
 mkdir -p hello/src
@@ -18,7 +18,7 @@ cd hello && satria init && satria   # produces bin/hello
 - **Workspace builds** — one `WsBuildfile` builds every member project in
   dependency order; `satria -w` (workspace), `satria -w NAME` (one project
   plus its closure), `satria -w release` (centralized `dist/`).
-- **Releases** — tarball + optional `.deb` (built without dpkg-deb),
+- **Releases** — tarball plus optional `.deb` (built without dpkg-deb),
   SHA-256 sidecars, reproducible-detection for GNU tar,
   `release.format = deb` adds the deb beside the tarball.
 - **Fastest compression option** — `release.optimize = true` builds the
@@ -35,44 +35,12 @@ cd hello && satria init && satria   # produces bin/hello
   miniws`, `-s <name>`, `-j N`, `-w` to watch); tests are written in the
   `.test` DSL, not shell.
 
-## Documentation
-
-Note: the guide and reference pages are synced with the current code
-(v1.0.0); version numbers inside examples are illustrative. The newest
-specs always live in the repository's `design/` folder
-(`design/packaging.md`, `design/README.md` and friends).
-
-### Guide
+## Start here
 
 - [Getting Started](guide/getting-started)
 - [Buildfile](guide/buildfile)
-- [Incremental Builds and Dependency Tracking](guide/incremental)
-- [Workspace](guide/workspace)
-- [Releases](guide/releases)
-- [Packaging](guide/packaging)
-- [Archives and Embedded Assets](guide/embedded-and-archives)
-- [Platforms and Bootstrap](guide/platforms)
-- [Profiling](guide/profile)
-
-### Reference
-
 - [CLI Reference](reference/cli)
-- [Buildfile Field Reference](reference/buildfile-fields)
-- [Examples](reference/examples)
-- [Errors and Interrupts](reference/errors-and-interrupts)
-- [Compilation Database](reference/compdb)
-- [Ninja Buildfile Import](reference/satria-ninja-import)
-- [Unit Tests](reference/unit-test)
 - [Cheatsheet](cheatsheet)
-
-### Design & Benchmark
-
-- [Design Philosophy](design/philosophy)
-- [Architecture Notes](design/architecture)
-- [Configuration Design](design/configuration)
-- [Direction Notes](design/roadmap-notes)
-- [Benchmark Methodology](benchmark/methodology)
-- [Field Notes from satria Development](benchmark/field-notes)
 
 ## Version scope
 
@@ -80,7 +48,7 @@ This snapshot documents **satria v1.0.0**: the stable feature set with
 ad-hoc compile (`-o`/`-b`/`-F`), `--dev`, project language selection
 (`use project c|cpp`), the native unit-test runner and `.test` DSL on POSIX
 and Windows/MSVC, single-project `release.*`, unique members in
-static-library archives, and the refreshed CLI reference. Features still
-in flux are documented in the repository `design/` folder. Source,
-issues, and the latest design notes live on
+static-library archives, and the refreshed CLI reference. Features still in
+flux are documented in the repository `design/` folder. Source, issues, and
+the latest design notes live on
 [GitHub - aidomx/satria](https://github.com/aidomx/satria).

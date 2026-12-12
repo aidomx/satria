@@ -1,0 +1,84 @@
+# Dokumentasi satria adalah aplikasi Rupa (docs/) yang dirender oleh
+# compiler Rupa. Workflow ini membangun compiler dari repo aidomx/rupa,
+# lalu `rupa go build` menulis situs ke docs/dist untuk GitHub Pages.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout satria
+        uses: actions/checkout@v4
+
+      # Dokumentasi dirender oleh compiler Rupa (modul markdown bawaan),
+      # jadi compiler dibangun lebih dulu dari repo utamanya.
+      - name: Checkout rupa
+        uses: actions/checkout@v4
+        with:
+          repository: aidomx/rupa
+          ref: dev
+          path: rupa
+          submodules: false
+
+      # `bade` dan `core` private → clone submodule-nya dengan PAT
+      # (secret SATRIADOCS). Repo publik tetap diakses anonim lewat HTTPS.
+      - name: Fetch submodules
+        env:
+          SATRIADOCS_TOKEN: ${{ secrets.SATRIADOCS }}
+        run: |
+          cd rupa
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global url."https://x-access-token:${SATRIADOCS_TOKEN}@github.com/aidomx/bade.git".insteadOf "git@github.com:aidomx/bade.git"
+          git config --global url."https://x-access-token:${SATRIADOCS_TOKEN}@github.com/aidomx/core.git".insteadOf "git@github.com:aidomx/core.git"
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth=1
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+
+      - name: Install satria
+        run: curl -fsSL https://raw.githubusercontent.com/aidomx/satria/main/install.sh | sh
+
+      - name: Build rupa
+        working-directory: rupa
+        run: satria -w -j4
+
+      - name: Build docs
+        working-directory: docs
+        env:
+          # GitHub Pages: project site dilayani di /<repo>/, user site di /.
+          DOCS_BASE: ${{ endsWith(github.repository, '.github.io') && '/' || format('/{0}/', github.event.repository.name) }}
+        run: ../rupa/bin/rupa go build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

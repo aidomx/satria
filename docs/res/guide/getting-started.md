@@ -6,6 +6,27 @@ satria is a declarative build tool for C and C++ projects. A project is describe
 
 The intended user experience is simple: a conventional project should require very little configuration, while unusual projects can opt into explicit settings.
 
+## Install satria
+
+Install satria before you build a project. On Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aidomx/satria/main/install.sh | sh
+```
+
+To bootstrap from source, run `./install.sh --dev` in a source checkout. This
+needs a C compiler such as `gcc` or `clang`. On Windows, run
+`.\install.ps1 --dev` with MSVC or MinGW.
+
+Check the install:
+
+```bash
+satria version
+```
+
+The full install steps, including Windows, are in the
+[satria README](https://github.com/aidomx/satria#installation).
+
 ## Minimal project
 
 A standard project — `src/` for sources, optionally `include/` for public

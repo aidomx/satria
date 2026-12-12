@@ -1,0 +1,39 @@
+<layout lang="en" id="@root" class="Page">
+  {{{meta}}}
+  <title>{{title}} — satria</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles/global.css">
+
+  <!-- Mobile menu: a checkbox with no JS. It sits before .Layout so the
+       sidebar can open through :checked ~ .Layout .Sidebar. -->
+  <input type="checkbox" id="navToggle" class="NavToggle">
+
+  <header class="Nav">
+    <label for="navToggle" class="Burger" aria-label="Open navigation menu">
+      <span></span><span></span><span></span>
+    </label>
+    <a class="Brand" href="/">satria <span class="BrandMuted">docs</span></a>
+    <a class="NavLink" href="https://github.com/aidomx/satria">GitHub</a>
+  </header>
+
+  <div class="Layout">
+    <aside class="Sidebar">
+      <div class="Group" id="@navGroup" repeat="navItems">
+        <p class="GroupTitle" id="@navLabel" if="label">{{label}}</p>
+        <a class="Item {{cls}}" id="@navItem" href="{{href}}">{{title}}</a>
+      </div>
+    </aside>
+
+    <main id="@content" class="Content">
+      <article class="Doc">{{{body}}}</article>
+      <nav class="Pager">
+        <a class="Prev" id="@prevLink" if="prevTitle" href="{{prevHref}}"><span>Previous</span>{{prevTitle}}</a>
+        <a class="Next" id="@nextLink" if="nextTitle" href="{{nextHref}}"><span>Next</span>{{nextTitle}}</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="Foot">
+    satria documentation — built with Rupa and its markdown module.
+  </footer>
+</layout>

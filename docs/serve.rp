@@ -1,0 +1,58 @@
+import http, spec, fs from rupa
+import * as docs from ./app/main
+
+/**
+ * serve.rp — preview dokumentasi saat `rupa go dev`.
+ *
+ * Semua path diarahkan ke docs.page(): hasilnya { status, location, body }
+ * lalu diterapkan ke response.
+ *   - halaman markdown di res/ dirender ke res/components/layout.rpx
+ *   - URL non-kanonik diarahkan 301 (direktori berakhir "/")
+ *   - key yang tidak ada → 404
+ */
+
+root = spec.root
+if root == null {
+  root = "."
+}
+
+app = http.createServer()
+
+/* CSS ditulis tangan di styles/global.css dan disajikan apa adanya.
+ * Mount static tidak dipakai karena route pola "/:a/:b" menangkap
+ * semua path lebih dulu. */
+css(req, res) {
+  name = req.params.a
+  if name.indexOf("/") < 0 && name.indexOf("..") < 0 {
+    file = root + "/styles/" + name
+    if fs.exists(file) {
+      res.setHeader("Content-Type", "text/css; charset=utf-8")
+      res.body = fs.read(file)
+      return
+    }
+  }
+  res.status = 404
+  res.body = ""
+}
+
+view(req, res) {
+  out = docs.page(req.path)
+  res.status = out.status
+  if out.location != "" {
+    res.setHeader("Location", out.location)
+  }
+  res.body = out.body
+}
+
+app.get("/styles/:a", css)
+app.get("/", view)
+app.get("/:a", view)
+app.get("/:a/:b", view)
+app.get("/:a/:b/:c", view)
+app.get("/:a/:b/:c/:d", view)
+
+/* Path di luar pola (mis. terlalu dalam) → halaman 404 yang sama. */
+app.notFound(view)
+
+app.listen(spec.settings.port,
+           "Dokumentasi satria: http://{{spec.settings.host}}:{{spec.settings.port}}")

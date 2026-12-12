@@ -1,0 +1,262 @@
+import json from rupa
+import resources as r, renderAll, renderDocument from rupa.view
+
+/**
+ * app/main.rp — halaman dokumentasi Rupa (view.engine = markdown).
+ *
+ * File ini hanya menyediakan DATA dan ALUR: daftar halaman untuk sidebar,
+ * judul, pager, dan status HTTP. Markup ada di res/components/, style di
+ * styles/global.css.
+ *
+ * Isi dokumen sudah dirender modul markdown oleh resources (res/**.md),
+ * jadi page() tinggal memasukkan HTML itu ke slot `body`.
+ */
+
+/* --- Navigasi: grup tetap + halaman terurut dari resources.pages --- */
+
+const GROUP_ORDER = ["", "guide", "reference", "design", "benchmark"]
+
+/* Label grup di sidebar. */
+groupLabel(grp) {
+  case grp {
+    "benchmark": return "Benchmark"
+    "design": return "Design"
+    "guide": return "Guide"
+    "reference": return "Reference"
+    default: return "General"
+  } 
+  return grp
+}
+
+/* Grup sebuah key: "modules/syntax/fs" → "modules", "about" → "".
+ * Halaman index folder (res/syntax/index.md → "syntax") tetap masuk
+ * grupnya sendiri, bukan grup Umum. */
+groupOf(key) {
+  i = key.indexOf("/")
+  if i < 0 {
+    g = 0
+    while g < GROUP_ORDER.length {
+      if GROUP_ORDER[g] != "" && GROUP_ORDER[g] == key {
+        return key
+      }
+      g = g + 1
+    }
+    return ""
+  }
+  return key.slice(0, i)
+}
+
+/* Judul halaman dari pages (fallback: key itu sendiri). */
+titleOf(key) {
+  if !r.pages.has(key) {
+    return key
+  }
+  return r.pages.get(key).title
+}
+
+/* key → URL bersih. Halaman index berakhir "/" agar link relatif di
+ * dalam dokumen tetap di folder yang benar. `rupa go build` meng-crawl
+ * URL ini dari serve.rp, jadi URL dev dan hasil build tidak berbeda. */
+pub hrefFor(key) {
+  if key == "index" {
+    return "/"
+  }
+  if r.pages.has(key) && r.pages.get(key).source.endsWith("/index.md") {
+    return "/" + key + "/"
+  }
+  if key.endsWith("/index") {
+    return "/" + key.slice(0, key.length - 6) + "/"
+  }
+  return "/" + key
+}
+
+/* Susun sidebar sekali: [{ group, label, items: [{ key, title }] }]. */
+buildNav() {
+  keys = json.keys(r.pages).sort()
+  out = []
+  g = 0
+  while g < GROUP_ORDER.length {
+    grp = GROUP_ORDER[g]
+    items = []
+    if grp == "" && r.pages.has("index") {
+      items.push({ key: "index", title: titleOf("index") })
+    }
+    i = 0
+    while i < keys.length {
+      key = keys[i]
+      if !key.startsWith("__") && key != "index" && groupOf(key) == grp {
+        items.push({ key: key, title: titleOf(key) })
+      }
+      i = i + 1
+    }
+    if items.length > 0 {
+      out.push({ group: grp, label: groupLabel(grp), items: items })
+    }
+    g = g + 1
+  }
+  return out
+}
+
+const NAV = buildNav()
+
+/* Datar untuk `repeat="navItems"`: label hanya di item pertama tiap grup,
+ * `cls` berisi "active" untuk halaman yang sedang dibuka. */
+navItems(activeKey) {
+  out = []
+  g = 0
+  while g < NAV.length {
+    grp = NAV[g]
+    i = 0
+    while i < grp.items.length {
+      it = grp.items[i]
+      lbl = ""
+      if i == 0 {
+        lbl = grp.label
+      }
+      cls = ""
+      if it.key == activeKey {
+        cls = "active"
+      }
+      out.push({ label: lbl, href: hrefFor(it.key), title: it.title, cls: cls })
+      i = i + 1
+    }
+    g = g + 1
+  }
+  return out
+}
+
+/* Posisi { group, index } key di NAV; {-1,-1} bila tidak ada. */
+navPos(key) {
+  i = 0
+  while i < NAV.length {
+    items = NAV[i].items
+    j = 0
+    while j < items.length {
+      if items[j].key == key {
+        return { group: i, index: j }
+      }
+      j = j + 1
+    }
+    i = i + 1
+  }
+  return { group: -1, index: -1 }
+}
+
+/* Halaman tetangga (delta -1 / +1), pindah grup bila perlu. */
+neighborOf(key, delta) {
+  pos = navPos(key)
+  if pos.group < 0 {
+    return null
+  }
+  g = pos.group
+  i = pos.index + delta
+  while g >= 0 && g < NAV.length {
+    items = NAV[g].items
+    if i >= 0 && i < items.length {
+      return items[i]
+    }
+    g = g + delta
+    if g < 0 {
+      return null
+    }
+    if g >= NAV.length {
+      return null
+    }
+    if delta > 0 {
+      i = 0
+    } else {
+      i = NAV[g].items.length - 1
+    }
+  }
+  return null
+}
+
+/* Key sidebar dari path sumber halaman: res/syntax/index.md → "syntax". */
+activeKeyOf(source) {
+  key = source
+  if key.startsWith("res/") {
+    key = key.slice(4, key.length)
+  }
+  if key.endsWith(".md") {
+    key = key.slice(0, key.length - 3)
+  }
+  if key != "index" && key.endsWith("/index") {
+    key = key.slice(0, key.length - 6)
+  }
+  return key
+}
+
+/* Slot layout: judul, isi markdown, sidebar, dan pager. */
+pageSlots(title, body, key) {
+  prev = neighborOf(key, -1)
+  next = neighborOf(key, 1)
+  prevTitle = ""
+  prevHref = ""
+  nextTitle = ""
+  nextHref = ""
+  if type(prev) == "object" {
+    prevTitle = prev.title
+    prevHref = hrefFor(prev.key)
+  }
+  if type(next) == "object" {
+    nextTitle = next.title
+    nextHref = hrefFor(next.key)
+  }
+  return {
+    title: title,
+    body: body,
+    navItems: navItems(key),
+    prevTitle: prevTitle,
+    prevHref: prevHref,
+    nextTitle: nextTitle,
+    nextHref: nextHref
+  }
+}
+
+/* Hasil satu request: { status, location, body }. Dikembalikan sebagai
+ * object karena server yang menerapkannya ke response. */
+pub page(path) {
+  q = path.indexOf("?")
+  if q >= 0 {
+    path = path.slice(0, q)
+  }
+
+  /* Path pencarian: boleh berekstensi, boleh berslash penutup. */
+  lookup = path
+  if lookup.endsWith(".html") {
+    lookup = lookup.slice(0, lookup.length - 5)
+  } else if lookup.endsWith(".md") {
+    lookup = lookup.slice(0, lookup.length - 3)
+  }
+  while lookup.length > 1 && lookup.endsWith("/") {
+    lookup = lookup.slice(0, lookup.length - 1)
+  }
+
+  doc = r.page(lookup)
+  if type(doc.body) != "string" {
+    missing = renderAll(r.id.notfound, { path: path })
+    body = renderDocument(r.id.root, pageSlots("Page not found", missing, ""))
+    return { status: 404, location: "", body: body }
+  }
+
+  key = activeKeyOf(doc.source)
+
+  /* Satu URL kanonik per halaman: direktori berakhir "/" (link relatif
+   * di dalam dokumen butuh itu), halaman biasa tanpa ekstensi. */
+  canonical = hrefFor(key)
+  if path != canonical {
+    return { status: 301, location: canonical, body: "" }
+  }
+
+  title = doc.title
+  if key == "index" {
+    title = "Dokumentasi"
+  }
+
+  return {
+    status: 200,
+    location: "",
+    body: renderDocument(r.id.root, pageSlots(title, doc.body, key))
+  }
+}
+

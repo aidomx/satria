@@ -1,0 +1,10 @@
+# Global meta for satriadocs. Translated to <meta> tags through the
+# {{{meta}}} slot in res/layout.rpx.
+# charset -> <meta charset>, viewport -> <meta name="viewport">.
+charset = "UTF-8"
+viewport = {
+  width: "device-width",
+  initialScale: 1
+}
+description = "Dokumentasi satria: build tool deklaratif untuk proyek C dan C++ — Buildfile, workspace, release, packaging, dan unit test."
+themeColor = "#2563eb"

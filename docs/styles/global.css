@@ -1,0 +1,483 @@
+/* Global CSS satriadocs — ditulis tangan, tanpa build step.
+ *
+ * Sumber tunggal tampilan dokumentasi: token warna, layout sidebar +
+ * konten, tipografi markdown, tabel, code block, dan pager.
+ */
+
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --line: #e5e7eb;
+  --accent: #2563eb;
+  --soft: #f6f8fa;
+  --code-bg: #0d1117;
+  --code-fg: #e6edf3;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* --- Header --- */
+
+.Nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.Brand {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.BrandMuted {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.NavLink {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* --- Menu hamburger (hanya tampil di layar sempit) ---
+ * Checkbox tersembunyi menyimpan status buka/tutup, jadi tidak perlu JS.
+ */
+
+.NavToggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.Burger {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  padding: 0 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.Burger span {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fg);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.Burger:hover {
+  background: var(--soft);
+}
+
+/* --- Layout --- */
+
+.Layout {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.Sidebar {
+  position: sticky;
+  top: 56px;
+  flex: 0 0 260px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  padding: 20px 16px 48px 24px;
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.Group {
+  margin: 0;
+}
+
+.GroupTitle {
+  margin: 14px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.Group:first-child .GroupTitle {
+  margin-top: 0;
+}
+
+.Item {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: #424a53;
+  line-height: 1.4;
+}
+
+.Item:hover {
+  background: var(--soft);
+  text-decoration: none;
+}
+
+.Item.active {
+  background: #eff6ff;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.Content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 40px 48px 72px;
+}
+
+/* --- Markdown --- */
+
+.Doc {
+  max-width: 780px;
+  overflow-wrap: break-word;
+}
+
+.Doc h1,
+.Doc h2,
+.Doc h3,
+.Doc h4 {
+  margin: 1.8em 0 0.6em;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.Doc h1 {
+  margin-top: 0;
+  font-size: 2rem;
+}
+
+.Doc h2 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.4rem;
+}
+
+.Doc h3 {
+  font-size: 1.15rem;
+}
+
+.Doc p,
+.Doc ul,
+.Doc ol,
+.Doc blockquote,
+.Doc pre,
+.Doc table {
+  margin: 0 0 1em;
+}
+
+.Doc ul,
+.Doc ol {
+  padding-left: 1.4em;
+}
+
+.Doc li {
+  margin: 0.25em 0;
+}
+
+.Doc code {
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.Doc pre {
+  overflow-x: auto;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  line-height: 1.5;
+}
+
+.Doc pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.86em;
+}
+
+.Doc blockquote {
+  margin-left: 0;
+  padding: 0.2em 1em;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.Doc table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+
+.Doc th,
+.Doc td {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.Doc th {
+  background: var(--soft);
+  font-weight: 600;
+}
+
+.Doc hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.Doc img {
+  max-width: 100%;
+}
+
+/* --- Pager --- */
+
+.Pager {
+  display: flex;
+  gap: 16px;
+  max-width: 780px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.Pager a {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.Pager a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.Pager a.Next {
+  text-align: right;
+}
+
+.Pager span {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* --- Footer --- */
+
+.Foot {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* --- Responsif ---
+ * 1024: sidebar menyempit, padding konten turun.
+ * 860: sidebar tidak menempel (sticky), jadi daftar dua kolom yang
+ *      tingginya dibatasi — konten tidak terdorong jauh ke bawah.
+ * 560: satu kolom, pager bertumpuk, sentuhan lebih lega.
+ */
+
+@media (max-width: 1024px) {
+  .Sidebar {
+    flex: 0 0 220px;
+    padding: 20px 12px 48px 20px;
+  }
+
+  .Content {
+    padding: 32px 32px 64px;
+  }
+}
+
+@media (max-width: 860px) {
+  .Layout {
+    display: block;
+  }
+
+  .Nav {
+    gap: 4px;
+  }
+
+  .Burger {
+    display: flex;
+  }
+
+  /* Sidebar jadi panel penuh di bawah header, tersembunyi sampai
+   * hamburger dicentang. */
+  .Sidebar {
+    display: none;
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    height: auto;
+    overflow-y: auto;
+    padding: 8px 16px 32px;
+    border-right: 0;
+    border-bottom: 0;
+    background: var(--bg);
+    column-count: 2;
+    column-gap: 16px;
+    font-size: 13px;
+  }
+
+  .NavToggle:checked ~ .Layout .Sidebar {
+    display: block;
+  }
+
+  /* Panel terbuka menutup layar: kunci scroll halaman di belakangnya. */
+  html:has(.NavToggle:checked) {
+    overflow: hidden;
+  }
+
+  /* Ikon berubah jadi X saat panel terbuka. */
+  .NavToggle:checked ~ .Nav .Burger span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .NavToggle:checked ~ .Nav .Burger span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .NavToggle:checked ~ .Nav .Burger span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .NavToggle:focus-visible ~ .Nav .Burger {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .Group {
+    break-inside: avoid;
+  }
+
+  .GroupTitle {
+    margin: 8px 0 2px;
+  }
+
+  .Item {
+    padding: 7px 8px;
+  }
+
+  .Nav {
+    padding: 0 16px;
+  }
+
+  .Content {
+    padding: 24px 16px 48px;
+  }
+
+  .Doc h1 {
+    font-size: 1.6rem;
+  }
+
+  .Doc h2 {
+    font-size: 1.25rem;
+  }
+
+  .Foot {
+    padding: 16px 16px 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .Sidebar {
+    column-count: 1;
+  }
+
+  .Pager {
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 20px;
+  }
+
+  .Pager a.Next {
+    text-align: left;
+  }
+
+  .Doc pre {
+    padding: 12px 14px;
+    border-radius: 6px;
+  }
+
+  .Doc th,
+  .Doc td {
+    padding: 6px 8px;
+  }
+}

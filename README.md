@@ -9,7 +9,7 @@
 
 Cross-platform: Linux, macOS, and Windows (MSVC + MinGW).
 
-Full documentation lives in [docs/](./docs/README.md): guides ([getting started](./docs/guide/getting-started.md), [Buildfile](./docs/guide/buildfile.md), [workspace](./docs/guide/workspace.md), [releases](./docs/guide/releases.md), [packaging](./docs/guide/packaging.md), [profiling](./docs/guide/profile.md)) and references ([CLI](./docs/reference/cli.md), [Buildfile fields](./docs/reference/buildfile-fields.md)).
+Full documentation lives in [satria docs](https://aidomx.github.io/satria/): guides ([getting started](https://aidomx.github.io/satria/guide/getting-started), [Buildfile](https://aidomx.github.io/satria/guide/buildfile), [workspace](https://aidomx.github.io/satria/guide/workspace), [releases](https://aidomx.github.io/satria/guide/releases), [packaging](https://aidomx.github.io/satria/guide/packaging), [profiling](https://aidomx.github.io/satria/guide/profile)) and references ([CLI](https://aidomx.github.io/satria/reference/cli), [Buildfile fields](https://aidomx.github.io/satria/reference/buildfile-fields)).
 
 ## Installation
 
@@ -71,7 +71,7 @@ o.binaryDir = bin
 o.buildDir = build
 o.compileCommands = auto
 ```
-The old Buildfile format is still supported. The complete list of fields and defaults is available at [docs/reference/buildfile-fields.md](./docs/reference/buildfile-fields.md).
+The old Buildfile format is still supported. The complete list of fields and defaults is available at [reference/buildfile-fields](https://aidomx.github.io/satria/reference/buildfile-fields).
 
 ## Multi-project Workspace
 `WsBuildfile` manages multiple projects at once. A minimal workspace just lists the projects — each project follows the standard convention (a `<name>/` folder containing `src/`), without needing its own Buildfile:
@@ -93,7 +93,7 @@ satria -w          # build + release all projects
 satria -w rupa     # build rupa and its dependencies
 satria -w clean    # clean the entire workspace
 ```
-satria builds the workspace in two phases — the library pass creates `lib<name>.a`/`.so` without linking, and the binary pass links the final binaries after all libraries are available — so cross-library dependencies (`rupa <-> ruka`) can still be built. Details in [docs/guide/workspace.md](./docs/guide/workspace.md).
+satria builds the workspace in two phases — the library pass creates `lib<name>.a`/`.so` without linking, and the binary pass links the final binaries after all libraries are available — so cross-library dependencies (`rupa <-> ruka`) can still be built. Details in [guide/workspace](https://aidomx.github.io/satria/guide/workspace).
 
 ## Release
 The workspace separates `projects` (build units) and `release` (distribution units):
@@ -105,19 +105,19 @@ release.target = deb
 satria -w                          # build + release all -> dist/release/
 satria -w release -- name=rupa     # release a single project via CLI
 ```
-Releases can be fully triggered from the CLI without declaration in `WsBuildfile`. Details in [docs/guide/releases.md](./docs/guide/releases.md).
+Releases can be fully triggered from the CLI without declaration in `WsBuildfile`. Details in [guide/releases](https://aidomx.github.io/satria/guide/releases).
 
 ## Other Features
-- **Incremental build** — two-layer header tracking (mtime + content hash), dependency/fingerprint cache; see [docs/guide/incremental.md](./docs/guide/incremental.md).
+- **Incremental build** — two-layer header tracking (mtime + content hash), dependency/fingerprint cache; see [guide/incremental](https://aidomx.github.io/satria/guide/incremental).
 - **Parallel build** — `-j[N]`, defaults to the number of CPU cores.
-- **compile_commands.json** — `o.compileCommands = auto` for clangd; see [docs/reference/compdb.md](./docs/reference/compdb.md).
-- **Archive** — `archive.*` for archive-packaged projects; see [docs/guide/embedded-and-archives.md](./docs/guide/embedded-and-archives.md).
-- **Embedded files** — archives become binary objects and are embedded into binaries/libraries; see [docs/guide/embedded-and-archives.md](./docs/guide/embedded-and-archives.md).
-- **Packaging** — `pack.*`: tarball, `.deb` (file mapping, merging across projects, sha256 checksum); see [docs/guide/packaging.md](./docs/guide/packaging.md).
+- **compile_commands.json** — `o.compileCommands = auto` for clangd; see [reference/compdb](https://aidomx.github.io/satria/reference/compdb).
+- **Archive** — `archive.*` for archive-packaged projects; see [guide/embedded-and-archives](https://aidomx.github.io/satria/guide/embedded-and-archives).
+- **Embedded files** — archives become binary objects and are embedded into binaries/libraries; see [guide/embedded-and-archives](https://aidomx.github.io/satria/guide/embedded-and-archives).
+- **Packaging** — `pack.*`: tarball, `.deb` (file mapping, merging across projects, sha256 checksum); see [guide/packaging](https://aidomx.github.io/satria/guide/packaging).
 - **Library output** — static + shared from the same objects (`output.libraryName`, `output.libraryShared`).
-- **build.ninja conversion** — `satria -xf build.ninja` (temporary) or `-xcf` (kept); see [docs/reference/satria-ninja-import.md](./docs/reference/satria-ninja-import.md).
-- **Interrupt (Ctrl+C)** — SIGINT is forwarded to compiler jobs; a canceled build does not record a success snapshot. Details in [docs/reference/errors-and-interrupts.md](./docs/reference/errors-and-interrupts.md).
-- **Profiling** — `satria profile` measures archive/library/binary costs without touching build state; see [docs/guide/profile.md](./docs/guide/profile.md).
+- **build.ninja conversion** — `satria -xf build.ninja` (temporary) or `-xcf` (kept); see [reference/satria-ninja-import](https://aidomx.github.io/satria/reference/satria-ninja-import).
+- **Interrupt (Ctrl+C)** — SIGINT is forwarded to compiler jobs; a canceled build does not record a success snapshot. Details in [reference/errors-and-interrupts](https://aidomx.github.io/satria/reference/errors-and-interrupts).
+- **Profiling** — `satria profile` measures archive/library/binary costs without touching build state; see [guide/profile](https://aidomx.github.io/satria/guide/profile).
 
 ## License
 MIT — see [LICENSE](./LICENSE).
