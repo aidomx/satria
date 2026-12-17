@@ -1,6 +1,6 @@
-# satria v1.0.0 — Cheatsheet
+# satria v1.1.0 — Cheatsheet
 
-Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v1.0.0 (mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, `use project c|cpp`, `release.*` single-project, dan runner unit test native); source dipakai untuk memeriksa detail implementasi yang relevan.
+Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v1.1.0 (hybrid workspace C/C++ dengan `use workspace hybrid|c|cpp` dan `<proyek>.lang`, proyek library-only, mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, `use project c|cpp`, `release.*` single-project, dan runner unit test native); source dipakai untuk memeriksa detail implementasi yang relevan.
 
 ---
 
@@ -410,6 +410,24 @@ projects = app, tool
 ```
 
 Project standar tidak membutuhkan Buildfile sendiri. satria mensintesis konfigurasi project dari `WsBuildfile`.
+
+Bahasa workspace — C dan C++ dapat dicampur dalam satu workspace:
+
+```text
+use workspace hybrid       # default: deteksi bahasa tiap proyek
+use workspace c            # semua proyek hanya memindai .c
+use workspace cpp          # semua proyek memakai mode C++ (c++ alias)
+
+base.lang = c              # override per proyek
+core.lang = cpp
+```
+
+`use workspace` tanpa argumen = `hybrid`: proyek dengan `.cpp` memakai
+`c++17` + `g++`/`clang++`, proyek murni `.c` memakai C. `use workspace c`
+menghentikan walk `.cpp`; `use workspace cpp`/`c++` memaksa default C++
+walau belum ada `.cpp`. Nilai bahasa tak dikenal diberi peringatan dan
+jatuh ke default workspace. Mengganti bahasa proyek membatalkan cache
+sehingga sumber dikompilasi ulang dengan driver/standard baru.
 
 Contoh per-project:
 
@@ -845,13 +863,11 @@ release  = unit distribusi
 
 # 26. Catatan versi
 
-Sebagian halaman dokumentasi masih berbaseline v0.2.0/v0.2.2, sementara
-release ini adalah v0.2.4. Untuk fitur yang ditambahkan setelah baseline
-tersebut—workspace release, `init -p`, no-op cache (aktif default;
-`SATRIA_CACHE_NOOP=0` menonaktifkan), validasi header semantik
-(`SATRIA_HDR_SEM`), `headers` berskop workspace/proyek, dan dependensi
-lintas-proyek `cdeps`—gunakan perilaku binary dan dokumen `design/` sebagai
-acuan.
+Dokumentasi ini diperbarui untuk satria v1.1.0: hybrid workspace C/C++
+(`use workspace hybrid|c|cpp|c++` dan `<proyek>.lang`), proyek library-only
+(`output.binary = false` + library) yang tetap dikompilasi, tercatat di
+CompDB, mengikuti cache/no-op workspace, dan memakai default release tanpa
+entri `bin/`, serta `use project c|cpp`.
 
 Ide yang masih dikembangkan **bukan konfigurasi resmi**; periksa `satria -h`
 dan `design/` sebelum memakai syntax baru.
@@ -879,5 +895,5 @@ SATRIA_CMD          path cmd.txt untuk bantuan CLI
 
 ---
 
-**Version:** satria v0.2.4
+**Version:** satria v1.1.0
 **Purpose:** quick reference, bukan spesifikasi lengkap Buildfile.

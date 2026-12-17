@@ -89,23 +89,41 @@ int wsRelease(WsModel *m, int jobs, const char *wsDir) {
          kemasan tidak pernah punya entri lib default, apa pun urutan
          baris di WsBuildfile. */
       bool isArchive = wsProjectArchiveOnly(pp);
+      const char *libName = NULL;
+      bool libStatic = true, libShared = false;
       for (int l = 0; l < pp->lines.count; l++) {
         const char *ln = pp->lines.items[l];
-        if (strncmp(ln, "output.libraryName = ", 21) == 0 && !isArchive) {
-          /* Library di root workspace: lib/lib<name>.a/.so (design v1). */
+        if (strncmp(ln, "output.libraryName = ", 21) == 0)
+          libName = ln + 21;
+        else if (strcmp(ln, "output.libraryStatic = false") == 0)
+          libStatic = false;
+        else if (strcmp(ln, "output.libraryStatic = true") == 0)
+          libStatic = true;
+        else if (strcmp(ln, "output.libraryShared = true") == 0)
+          libShared = true;
+        else if (strcmp(ln, "output.libraryShared = false") == 0)
+          libShared = false;
+      }
+      if (libName && libName[0] && !isArchive) {
+        /* Library di root workspace: hanya varian yang diminta — default
+           static aktif, shared hanya bila libraryShared = true. */
+        if (libStatic) {
           char libEntry[WS_LINE_LEN * 2];
-          const char *libName = ln + 21;
           int w1 = snprintf(libEntry, sizeof(libEntry), "lib/lib%s.a", libName);
           if (w1 > 0 && (size_t)w1 < sizeof(libEntry) && !listAdd(&c.pack.files, libEntry))
             goto oom;
+        }
+        if (libShared) {
           char shEntry[WS_LINE_LEN * 4];
           int w2 = snprintf(shEntry, sizeof(shEntry), "lib/lib%s.so", libName);
-          if (w2 > 0 && (size_t)w2 < sizeof(shEntry) && !listAdd(&c.pack.files, shEntry)) goto oom;
+          if (w2 > 0 && (size_t)w2 < sizeof(shEntry) && !listAdd(&c.pack.files, shEntry))
+            goto oom;
         }
       }
-      if (!isArchive) {
+      if (!isArchive && !wsProjectBinaryDisabled(pp)) {
         /* Binary di root workspace: bin/<binaryName>; default = nama proyek
-           (sama dengan wsBuildConfig). */
+           (sama dengan wsBuildConfig). Proyek library-only
+           (output.binary = false) tidak punya entri bin default. */
         const char *binName = NULL;
         for (int l = 0; l < pp->lines.count; l++) {
           const char *ln = pp->lines.items[l];

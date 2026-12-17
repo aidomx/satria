@@ -59,8 +59,11 @@ bool wsCompdbRefresh(const WsModel *m) {
       toolchainSet = true;
     }
     /* CompDB hanya mewakili proyek yang mengompilasi source; proyek
-       kemasan (output.binary = false) & compdb=false tidak berkontribusi. */
-    if (!cfgs[i].binary || !compdbEnabled(&cfgs[i]) || cfgs[i].sources.count == 0) continue;
+       kemasan (output.binary = false tanpa library) & compdb=false tidak
+       berkontribusi. Proyek library-only tetap dikompilasi. */
+    if ((!cfgs[i].binary && !cfgs[i].libRequested) || !compdbEnabled(&cfgs[i]) ||
+        cfgs[i].sources.count == 0)
+      continue;
 
     /* Keputusan (a): fast-hit + config cocok + snapshot tak berubah sejak
        log ditulis -> muat daftar dari snapshot, tanpa walk. */

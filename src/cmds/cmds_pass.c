@@ -161,7 +161,7 @@ int cmdsBuildPassCompile(int jobs, Config c, const char *buildfilePath, bool lib
      proyek kemasan sah tidak punya satu .c pun. Dua varian:
        pack.*    -> pengemasan artefak (tar.gz/deb/checksum);
        embedded  -> arsip aset untuk di-embed binary lain. */
-  if (!c.binary) {
+  if (!c.binary && !c.libRequested) {
     if (c.pack.requested) return cmdsPackOnlyProject(&c);
     if (c.embCount == 0) {
       fprintf(stderr, "satria: nothing to build (output.binary = false)\n");

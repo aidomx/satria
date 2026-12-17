@@ -50,6 +50,40 @@ projects.ruka as ruka
 
 A workspace can define common compiler settings and project-specific settings.
 
+## C and C++ in one workspace
+
+A workspace can mix C and C++ member projects. The default `use workspace`
+(equivalently `use workspace hybrid`) detects each project's language from
+its own sources: a project containing `.cpp` files builds as C++ (`std =
+c++17`, `g++`/`clang++`, C++ linker), while a pure `.c` project builds as C
+(`std = gnu11`, `gcc`/`clang`).
+
+```text
+use workspace hybrid       # default: detect each member separately
+# use workspace c          # force C for every project
+# use workspace cpp        # force C++ for every project (c++ is an alias)
+
+base.lang = c              # per-project override
+core.lang = cpp
+```
+
+- `use workspace c` stops the source walk from picking up `.cpp` files, so
+  unrelated C++ files in a pure-C project are not compiled or added to
+  `compile_commands.json`.
+- `use workspace cpp` / `c++` forces C++ defaults even when the project has
+  no `.cpp` source yet.
+- `<project>.lang` overrides the workspace language for one project; accepted
+  values are `c`, `cpp` (alias `c++`), and `hybrid`.
+- An unknown language value prints a warning and falls back to the workspace
+  default.
+- The effective language is part of the configuration hash and fast-state
+  label (`WsBuildfile:<project>:<lang>`), so changing a project between `c`
+  and `cpp` invalidates old cache state and recompiles with the new standard
+  and driver.
+
+In a single-project `Buildfile`, the equivalent declaration is
+`use project c|cpp|c++` (see [Buildfile](buildfile.md)).
+
 ## Root and output locations
 
 Every project builds with the project folder as its working directory, so
@@ -71,6 +105,13 @@ Packaging (archive) projects such as `mod` above run once during the
 library phase and are skipped silently in the binary phase — their artifacts
 (archives, packages) are produced there and are not rebuilt. The build report
 lists them under `# Archive` / the execution summary.
+
+Library-only projects (`output.binary = false` with `output.libraryName`, or
+`libraryStatic`/`libraryShared`) are **not** archive-only: they compile their
+sources, appear in `compile_commands.json`, use the workspace cache/no-op
+path, and produce `lib/` artifacts that other projects can consume through
+`cdeps` — including a C++ library used by a C binary in the same hybrid
+workspace. Their default release entries omit `bin/` and keep `lib/`.
 
 ## Build commands
 

@@ -15,14 +15,30 @@
  * Prune tetap HANYA fase library proyek non-arsip — syarat identik dengan
  * pemanggilan lama di bawah. */
 
-/* true bila proyek kemasan murni (output.binary = false di baris proyek):
-   fase build-nya arsip/pack, bukan link binary. Semua pemindai baris
-   `output.binary = false` di file ini memakai helper ini agar format
-   hidup di satu tempat. */
-bool wsProjectArchiveOnly(const WsProject *p) {
+/* true bila proyek menonaktifkan binary (output.binary = false): proyek
+   seperti ini hanya boleh berjalan di fase library/arsip, bukan fase link
+   binary. */
+bool wsProjectBinaryDisabled(const WsProject *p) {
   for (int i = 0; i < p->lines.count; i++)
     if (strcmp(p->lines.items[i], "output.binary = false") == 0) return true;
   return false;
+}
+
+/* true bila proyek kemasan murni: output.binary = false + archive.* tanpa
+   permintaan library. Proyek library-only (output.binary = false +
+   output.libraryName/libraryStatic/libraryShared) BUKAN archive-only —
+   ia tetap mengompilasi source dan menghasilkan lib<name>.a/.so. */
+bool wsProjectArchiveOnly(const WsProject *p) {
+  if (!wsProjectBinaryDisabled(p)) return false;
+  bool archiveCfg = false, library = false;
+  for (int i = 0; i < p->lines.count; i++) {
+    const char *ln = p->lines.items[i];
+    if (strncmp(ln, "archive.", 8) == 0 && ln[8]) archiveCfg = true;
+    else if (strncmp(ln, "output.libraryName = ", 21) == 0) library = true;
+    else if (strcmp(ln, "output.libraryStatic = true") == 0) library = true;
+    else if (strcmp(ln, "output.libraryShared = true") == 0) library = true;
+  }
+  return archiveCfg && !library;
 }
 /*
  * Jalankan SATU proyek dari root workspace — pengganti wsExecOne (yang
@@ -143,9 +159,9 @@ int wsRunProject(const WsModel *m, const char *name, const char *cmd, int jobs,
      koleksi sumber (lihat catatan di atas file ini). */
   procSetForeground(jobs > 1 ? false : c.foreground);
 
-  /* pack.* diabaikan (v1): proyek kemasan tanpa arsip & tanpa binary =
-     tidak ada target build — lewati, jangan gagalkan seluruh run. */
-  if (!c.binary && c.embCount == 0) {
+  /* pack.* diabaikan (v1): proyek tanpa arsip, tanpa library, dan tanpa
+     binary = tidak ada target build — lewati, jangan gagalkan seluruh run. */
+  if (!c.binary && c.embCount == 0 && !c.libRequested) {
     printf("%s Skipped : tanpa target build (pack.* diabaikan)\n", repPrefix());
     /* Tanpa target = tanpa kompilasi (audit 4/11 item 1). */
     wsPhaseCompiledSet(false);

@@ -219,6 +219,7 @@ bool wsBackgroundPeek(const char *wsDir);
 bool wsModelLoad(const char *wsDir, WsModel *m, const char **wsNameOut, bool cacheWrite,
                   bool spawnPending);
 bool wsParse(WsModel *m, const char *path);
+bool wsProjectBinaryDisabled(const WsProject *p);
 bool wsProjectArchiveOnly(const WsProject *p);
 int wsRelease(WsModel *m, int jobs, const char *wsDir);
 void wsRouterDrop(void);

@@ -1,6 +1,6 @@
 # Buildfile Field Reference
 
-Reference for the Buildfile keys that satria v1.0.0 actually accepts.
+Reference for the Buildfile keys that satria v1.1.0 actually accepts.
 Keys are written as `section.subkey = value`. A few keys have per-platform
 variants (`library.<platform>`, `flags.<platform>`) and workspace-only forms
 (`<project>.<key>`); those are noted in place.
@@ -24,6 +24,20 @@ workspace default (or to detection in single-project mode); it is never
 ignored silently. Switching a project between `c` and `cpp` invalidates the
 cached build state, so the sources are recompiled with the new standard and
 driver.
+
+A workspace can therefore mix C and C++ member projects without extra
+declarations (`hybrid` is the default), or lock the whole workspace and
+override individual members:
+
+```text
+use workspace hybrid
+base.lang = c
+core.lang = cpp
+```
+
+`use workspace c` restricts members to `.c` sources; `use workspace cpp` (or
+`c++`) forces C++ defaults (`c++17`, C++ driver/linker) even without `.cpp`
+sources; `<project>.lang` overrides the workspace setting for one project.
 
 ## Sources and headers
 
@@ -96,6 +110,13 @@ project's own `include/`. `auto` means `I.` only when that folder exists.
 
 In workspace mode, `bin/`, `lib/`, and `build/<project>/` are created at the
 workspace root.
+
+A workspace project with `output.binary = false` that declares a library
+(`output.libraryName`) is **library-only**: it still compiles its sources,
+appears in `compile_commands.json`, uses the workspace cache/no-op path, and
+contributes its `lib/` artifacts to the default release contents. A project
+with `output.binary = false` and `archive.*` but no library request is
+archive-only and skips the compile/binary phase.
 
 A static library (`lib<name>.a`) holds one member per compiled object, named
 after the object's basename. Objects that would collide on basename are staged
@@ -214,7 +235,11 @@ stays in the tarball.
 | `release.*` | Same keys as `pack.*`, applied to a whole workspace or project. Setting any `release.*` key enables the release phase. |
 
 In workspace mode, `pack.*` set on an individual project is ignored with a
-warning. Use `release.*` at the workspace level instead.
+warning. Use `release.*` at the workspace level instead. Without explicit
+`release.files`, binary projects contribute their `bin/<binaryName>` entry,
+library projects contribute the requested `lib/lib<name>.a` / `.so`
+artifacts, and projects with `output.binary = false` contribute no `bin/`
+entry.
 
 ## Workspace-only keys
 

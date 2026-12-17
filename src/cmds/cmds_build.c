@@ -53,7 +53,7 @@ int cmdCompdbGenerate(const char *buildfilePath) {
 
   /* Kemasan murni (output.binary = false) tidak punya compile step —
      tidak ada yang bisa direkam ke compile_commands.json. */
-  if (!c.binary) {
+  if (!c.binary && !c.libRequested) {
     printf("%s CompDB  : skipped (output.binary = false)\n", repPrefix());
     return 0;
   }

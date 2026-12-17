@@ -84,6 +84,22 @@ compiler, linker) the same way a `.cpp` source would. Plain `use project`
 keeps the historical auto-detect behavior. An unknown language token is
 reported instead of silently ignored.
 
+### `use workspace`
+
+In a `WsBuildfile`, `use workspace` selects workspace mode. An optional
+trailing language sets the default for every member project:
+
+```text
+use workspace hybrid      # default: detect each project from its sources
+use workspace c           # force C for every project
+use workspace cpp         # force C++ for every project (c++ is an alias)
+```
+
+`hybrid` is also the behavior of a bare `use workspace`: a project with
+`.cpp` sources uses C++ (`std = c++17`, `g++`/`clang++`), while a pure `.c`
+project uses C. Override one project with `<project>.lang = c|cpp|c++|hybrid`.
+See the [workspace guide](workspace.md#c-and-c-in-one-workspace) for details.
+
 ### `root`
 
 Project root used as the base for project paths.
@@ -167,7 +183,16 @@ output.binary = false
 
 means that the binary artifact is skipped while library/artifact work can still occur.
 
-This distinction is important for workspace projects that exist primarily to create a library or archive.
+This distinction is important for workspace projects that exist primarily to
+create a library or archive:
+
+- With `output.libraryName` (plus optional `libraryStatic`/`libraryShared`),
+  the project is **library-only**: its sources are compiled, recorded in
+  `compile_commands.json`, cached/no-op tracked, and released as `lib/`
+  artifacts without a binary.
+- With `archive.*` and no library request, the project is **archive-only**:
+  it is packaged during the archive/library phase and skipped by the binary
+  phase.
 
 ## Libraries
 

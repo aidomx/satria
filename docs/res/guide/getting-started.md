@@ -92,6 +92,12 @@ Each project follows the same standard convention: a folder `app/`
 containing `src/` (and optionally `include/`), built with `satria -w`
 from the workspace root.
 
+A workspace can mix C and C++ member projects. `use workspace` defaults to
+`hybrid`, which detects each project's language from its own sources;
+`use workspace c|cpp` sets the default for all members and
+`<project>.lang = c|cpp|hybrid` overrides one project. See the
+[workspace guide](workspace.md#c-and-c-in-one-workspace).
+
 ## Build
 
 ```bash

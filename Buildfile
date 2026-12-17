@@ -81,7 +81,7 @@ o.compileCommands = auto
 # ─── PACKAGING & RELEASE ──────────────────────────────────────────────────────
 # Metadata dasar untuk paket distribusi.
 release.name = satria
-release.version = 1.0.0
+release.version = 1.1.0
 # Pola nama file output. {name} dan {version} akan diganti secara otomatis.
 release.output = dist/{name}-v{version}.tar.gz
 

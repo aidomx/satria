@@ -1,125 +1,78 @@
-# Release Note - satria v1.0.0
+# Release Note - satria v1.1.0
 
-v1.0.0 is the first stable release. It ships the native test infrastructure and
-Windows support: the `.test` runner introduced earlier now runs the whole suite
-on Windows/MSVC as well as POSIX, and both CI workflows call `satria test`
-directly instead of the bash harness. It also brings `release.*` to
-single-project builds and fixes a set of reporting and dependency issues found
-after v0.6.8.
+satria v1.1.0 brings hybrid workspace support: C and C++ projects can live
+and build together in one workspace, and a project's language can be declared
+explicitly instead of relying only on source extension detection. The release
+also makes library-only workspace projects first-class, so a C++ library with
+no binary can cleanly feed a C application in the same workspace.
 
-## Added
+## Hybrid workspace — C and C++ in one workspace
 
-- `satria backup` / `satria restore`: arsip `tar.gz` seluruh proyek dengan file
-  `.sha256` di sampingnya. Backup melewati output build (`bin/`, `build/`,
-  `lib/`, `modules/`, `.satria/`, cache) dan `restore` mengekstrak ke staging
-  sementara, menolak entri absolut/`..`/non-reguler, serta menolak menimpa file
-  yang berbeda tanpa `--force`; cache build dibuang setelah restore.
-- `satria clean --skip <list>`: lewati bagian tertentu saat membersihkan
-  (`build`, `bin`, `lib`, `modules`, `compdb`, `satria`). Daftar yang sama juga
-  berlaku pada clean workspace.
-- Fixture `tests/mini_windows`: proyek kecil khusus Windows/MSVC yang dipakai
-  CI untuk membangun sekaligus menjalankan executable hasil build di
-  `windows-latest`, bukan hanya mengompilasi.
+One `WsBuildfile` can now mix pure-C and C++ member projects. The default,
+`use workspace` or explicit `use workspace hybrid`, detects each project's
+language from its own sources: a project containing only `.c` files uses the
+C toolchain (`gnu11`, `gcc`/`clang`), while a project with `.cpp` files uses
+the C++ toolchain (`c++17`, `g++`/`clang++`, C++ linker).
 
-## Unit test runner on both platforms
+```text
+use workspace hybrid       # default: detect each project separately
+# use workspace c          # force C for every project
+# use workspace cpp        # force C++ for every project
 
-`satria test <target>` parses and executes `tests/unit/common/*.test` directly
-from C (`src/test/parser.c`, `exec.c`, `eval.c`). The bash harness is no longer
-the default path; `scripts/lib/parser.sh` and `tests/unit/lib/dsl.sh` remain as
-a parity reference, verified by `tests/unit/parser/parity.sh`.
-
-```bash
-satria test miniws                 # semua tes target
-satria test miniws -s cache_noop   # seleksi nama (boleh daftar dipisah koma)
-satria test miniws -j4 -o unit.log # batas job + log
-satria test miniws -b              # foreground dipindah ke latar
-satria test -w miniws --verbose    # pantau run: entri, ringkasan, detail gagal
-satria test miniws --keep          # pertahankan work dir untuk diagnosis
+base.lang = c              # per-project override
+core.lang = cpp            # cpp and c++ are aliases
 ```
 
-The DSL keeps the same shape as the old scripts: a header (`@suite`,
-`@fixture`, `@purpose`, `@requires`, `@keep`), actions (`run.build`,
-`run.exec`, `run.bg`, `file.*`, `env.*`, `time.*`, `work.*`), assertions inside
-`@response`, and `@if`/`@while`/`@for` for control flow. Selectors such as
-`project(p).source`, `repo(rel)`, and `work(rel)` resolve against the test work
-directory, and `source`/`sources` take the source column of `sources.tsv`
-rather than the source+object pair.
+- `use workspace c` stops the source walk from collecting `.cpp` files, so
+  unrelated C++ files in a pure-C project are not compiled or added to the
+  compilation database.
+- `use workspace cpp` / `c++` forces C++ defaults (`std = c++17`,
+  `g++`/`clang++`, C++ linker) even when the project has no `.cpp` source
+  yet.
+- `<project>.lang` overrides the workspace default for one project; accepted
+  values are `c`, `cpp` (alias `c++`), and `hybrid`.
+- Unknown language values on `use workspace` or `<project>.lang` are reported
+  with a warning and fall back to the workspace default instead of being
+  ignored silently.
+- The effective language is part of the configuration hash and fast-state
+  label (`WsBuildfile:<project>:<lang>`), so switching a project between C and
+  C++ invalidates old cached state and recompiles with the new standard and
+  driver.
 
-`@requires` accepts several space- or comma-separated requirements: `cold` or
-`snap` for the run class, and `posix` or `windows` for the platform. A class
-mismatch rejects the test; an unmet platform yields `PRECONDITION` (exit 3,
-counted as `PRE`) instead of a false FAIL. Tests that depend on `LD_PRELOAD`,
-`proc.signal stop/cont`, `#warning + sed -i`, or POSIX shell extraction now
-declare `@requires ... posix` explicitly, so the Windows run reports them as
-skipped rather than failed. `run.gen tracer-src` generates `tracer_src.h`
-without spawning a shell, and `--keep` / `--verbose` retain work directories
-and print per-test detail for debugging.
+Single-project builds keep the same declarations (`use project c|cpp|c++`),
+and plain `use project` continues to auto-detect from the project tree.
 
-## Windows/MSVC
+## Library-only workspace projects
 
-The suite runs end to end on `windows-latest` through
-`.github/workflows/unit-test.yml`:
+Workspace projects with `output.binary = false` that declare a library
+(`output.libraryName`, static or shared) are now handled as real library
+projects instead of being treated as archive-only:
 
-```bash
-gh workflow run unit-test.yml -F suite=miniws -F scenario="" -F jobs=2
-```
+- Their sources are configured and compiled normally, producing objects and
+  `lib<name>.a` / `lib<name>.so` artifacts in the workspace root.
+- They appear in `compile_commands.json`, including incremental CompDB
+  updates.
+- The workspace cache and no-op gate cover them, so repeated builds stay a
+  true no-op and edits rebuild only the affected work.
+- Default `release.files` omits `bin/` entries for binary-disabled projects
+  while keeping their requested `lib/lib<name>.a` / `.so` artifacts.
+- Archive-only projects (`output.binary = false` with `archive.*` and no
+  library request) keep their existing archive-only path and are still
+  skipped by the binary phase.
 
-Latest run: `PASS=506 FAIL=0 PRE=5` (the five PRE are the POSIX-gated tests).
-Portability work behind it:
-
-- POSIX-only APIs replaced with portable wrappers (notably the tracer source
-  generator, `strtok_r`, and the clock used by report timestamps).
-- Data files are written in binary mode: background startup records, cache
-  blobs, `report.blob`, and `sources.tsv`. Text-mode writes injected `\r\n` and
-  broke `out.matches "...$"` comparisons and byte-for-byte checks.
-- `run.exec`/`run.execbg` resolve path-shaped programs to absolute paths and
-  fall back to the `.exe` suffix; bare command names stay on `PATH`.
-- `glob()` is implemented for MSVC (internal `*`/`?` matcher over one
-  directory level), since there is no POSIX `glob(3)`.
-- Absolute Windows paths (`D:/...`, `\\...`) are no longer re-prefixed with the
-  test work directory, which previously broke `repo()`/`work()` comparisons.
-- Watcher liveness is the lock file, not `kill -0`. A killed watcher
-  (`TerminateProcess`) cannot run cleanup, so the next watcher reaps stale
-  locks; the test verifies that path instead of instant removal.
-
-## Single-project release
-
-`release.*` now works in a plain `Buildfile`, not only in a workspace
-`WsBuildfile`. The keys are the same as `pack.*` (`name`, `version`, `output`,
-`format`, `compress`, `optimize`, `checksum`, `deb.*`), so a single-project
-build can produce `dist/<name>-v<version>.tar.gz` from its build output plus
-additional files. Workspace release stays a single package for the whole
-workspace, and `--dev` still skips the release phase without touching cache
-state. A `release_single` regression test covers the new mode.
+This supports patterns such as a C++ library consumed by a C executable via
+`<project>.cdeps` in a hybrid workspace, without a dummy `main` binary.
 
 ## Fixes
 
-- `DEPS_MAX_NODES` removed; the dependency graph now grows dynamically.
-  Large translation units no longer hit a fixed edge limit.
-- A cold build no longer prints a fake `.satria-version changed` note, and
-  the report counts archives as created/up-to-date correctly.
-- Duplicate `> Compiling` header and duplicate `Linking` lines removed from
-  progress output.
-- The ninja generator used only by the 10k-source benchmark is fixed; it no
-  longer affects smaller fixtures.
-- The single-project edit + relink path is optimised so a one-source change
-  stops paying for unrelated planning.
-
-## Stability
-
-v1.0.0 closes the checklist in `todos/stabilitas.md`: the v0.6.8 results are
-preserved and every change since then has been covered by a full unit run on
-Linux and Windows. The audit for this release found no open correctness issue:
-clean build with 0 warnings, `PASS=622 FAIL=0 PRE=0` on both the `miniws` and
-`complexws` fixtures, the Windows/MSVC workflow green, and the main flows
-(single project, workspace, release, compdb) clean under UndefinedBehaviorSanitizer.
-
-## Known limitations
-
-- `tup` participates in the single-project bench but is still rejected by the
-  CI workflow input until verified there.
-- The workspace benchmark numbers for this release are attached to the tag;
-  local smoke runs are for diagnosis only.
-- `.satria-version` belongs to satria's own repository root. Fixture projects
-  do not own one, so version-change reporting is tested by building satria
-  itself, not by workspace fixtures.
+- Workspace binary-phase worklists now skip every `output.binary = false`
+  project consistently, while library-only projects remain in the
+  library/compile phase.
+- C++ workspace projects that declare their own `headers` no longer inherit
+  the workspace-root `include/` as an implicit `-I`, avoiding shadowing of
+  standard C++ headers (for example a workspace `include/debug` directory).
+- `satria -g compdb` and workspace CompDB generation no longer drop
+  library-only projects (`output.binary = false` with a library request).
+- Default workspace release contents no longer include a `bin/<name>` entry
+  for projects that disable the binary, and library defaults include only the
+  requested static/shared variants.

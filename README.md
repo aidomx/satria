@@ -5,7 +5,7 @@
 # satria
 **A simple builder for you.**
 
-`satria` is a simple build tool for C projects, driven by a declarative `Buildfile`. No Makefile or CMake project is required — define the project once and let satria handle compilation, dependencies, libraries, workspace projects, embedded assets, packaging, and releases.
+`satria` is a simple build tool for C and C++ projects, driven by a declarative `Buildfile`. No Makefile or CMake project is required — define the project once and let satria handle compilation, dependencies, libraries, workspace projects, embedded assets, packaging, and releases.
 
 Cross-platform: Linux, macOS, and Windows (MSVC + MinGW).
 
@@ -79,6 +79,11 @@ The old Buildfile format is still supported. The complete list of fields and def
 use workspace
 projects = rupamod, rupa, ruka
 ```
+Projects can mix C and C++ in one workspace: `use workspace` defaults to
+hybrid language detection per project, while `use workspace c|cpp` and
+`<project>.lang = c|cpp|hybrid` force or override it. A library-only project
+(`output.binary = false` with `output.libraryName`) still compiles and can be
+consumed from a C or C++ binary via `cdeps`.
 Per-project settings, dependencies, and cross-project library references can still be declared for non-standard layouts:
 ```text
 projects.rupamod as mod

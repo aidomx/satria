@@ -600,7 +600,7 @@ static int wsRunCore(const char *cmd, int jobs, const char *only, const char *re
       WsWork bin[WS_MAX_PROJECTS];
       int bn = 0;
       for (int i = 0; i < wcount; i++)
-        if (!wsProjectArchiveOnly(&m.projects[work[i].idx])) bin[bn++] = work[i];
+        if (!wsProjectBinaryDisabled(&m.projects[work[i].idx])) bin[bn++] = work[i];
       profMark("ws-plan-bin-pre");
       wsPlanBegin(&m, bin, bn, false, runnerWantParallel(bn, jobs));
       profMark("ws-plan-bin-begin");

@@ -292,8 +292,12 @@ bool wsBuildConfig(const WsModel *m, int idx, Config *c) {
       snprintf(defSrc, sizeof(defSrc), "%s/src", root);
     listAdd(&c->sources, defSrc);
   }
-  /* Workspace-root include/ is conventional, even with explicit headers. */
-  if (fsDirExists("include")) {
+  /* Workspace-root include/ is conventional, even with explicit headers.
+     Pengecualian: proyek C++ yang sudah mendeklarasikan headers sendiri —
+     -Iinclude bisa menaungi direktori standar C++ (mis. include/debug). */
+  bool skipRootInclude =
+      c->headerPublic.count > 0 && wsProjectLang(m, idx) == WS_LANG_CPP;
+  if (fsDirExists("include") && !skipRootInclude) {
     bool present = false;
     for (int i = 0; i < c->headerPublic.count; i++)
       if (strcmp(c->headerPublic.items[i], "include") == 0) present = true;
