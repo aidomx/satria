@@ -1,3 +1,9 @@
+# v1.1.0
+- a8a3b79 chore(release): satria v1.1.0
+- 3bed418 ci: build satria from checkout in docs workflow
+- 305b5b4 docs: move docs to use rupa language
+- 0947af4 Delete CNAME
+
 # v1.0.0
 - a490aa9 docs: add release note for backup, clean, and mini_windows
 - d88c74d docs: regenerate CHANGELOG
