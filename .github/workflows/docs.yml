@@ -37,16 +37,12 @@ jobs:
           path: rupa
           submodules: false
 
-      # `bade` dan `core` private → clone submodule-nya dengan PAT
-      # (secret SATRIADOCS). Repo publik tetap diakses anonim lewat HTTPS.
+      # Semua submodule rupa (bade, core, rupadocs, rupamod) publik, jadi
+      # clone anonim lewat HTTPS — tidak perlu PAT/secret.
       - name: Fetch submodules
-        env:
-          SATRIADOCS_TOKEN: ${{ secrets.SATRIADOCS }}
         run: |
           cd rupa
           git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git config --global url."https://x-access-token:${SATRIADOCS_TOKEN}@github.com/aidomx/bade.git".insteadOf "git@github.com:aidomx/bade.git"
-          git config --global url."https://x-access-token:${SATRIADOCS_TOKEN}@github.com/aidomx/core.git".insteadOf "git@github.com:aidomx/core.git"
           git submodule sync --recursive
           git submodule update --init --recursive --depth=1
 
