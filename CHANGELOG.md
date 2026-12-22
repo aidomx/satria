@@ -1,3 +1,7 @@
+# v1.1.5
+- a799d36 chore(release): satria v1.1.5
+- d89eb7c ci: clone rupa submodules anonymously in docs workflow
+
 # v1.1.0
 - a8a3b79 chore(release): satria v1.1.0
 - 3bed418 ci: build satria from checkout in docs workflow
