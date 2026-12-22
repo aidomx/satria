@@ -70,6 +70,10 @@ void stateWalkDirCached(const char *dir, const char *ext, List *out);
 void stateSourcesCacheLoad(void);
 bool newerThan(const char *a, const char *b);
 bool safeRelative(const char *path);
+/* Expand placeholder `{user}` di path. `/home/{user}` menjadi direktori home
+   pengguna ($HOME di POSIX, %USERPROFILE% di Windows); `{user}` lain menjadi
+   nama pengguna. false bila placeholder butuh home/user yang tidak tersedia. */
+bool expandUserPath(const char *in, char *out, size_t n);
 
 /* ==================== Proses & waktu ==================== */
 

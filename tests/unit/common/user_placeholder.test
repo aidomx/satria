@@ -1,0 +1,47 @@
+# Placeholder `{user}` di path arsip/embedded: `/home/{user}` menjadi HOME
+# pengguna dan `{user}` lain menjadi nama pengguna. POSIX: test mengatur HOME
+# dan USER sendiri (Windows memakai USERPROFILE/USERNAME).
+@suite workspace
+@fixture miniws
+@requires cold posix
+@purpose "Path {user}: /home/{user} -> HOME, {user} lain -> USER"
+
+work.new userpath
+file.write WsBuildfile <<T
+use workspace
+
+projects = homepath, app
+
+homepath.output.binary = false
+homepath.archive.src = .
+homepath.archive.name = home_modules
+homepath.archive.with = tar
+homepath.archive.dir = /home/{user}/out-{user}
+homepath.extension = .rp
+
+app.depends_on = homepath
+app.embedded.modules as emb
+emb.file = /home/{user}/out-{user}/home_modules.tar
+emb.variable = MODULES
+emb.extract = /home/{user}/ext-{user}
+emb.pattern = .rp
+T
+file.write homepath/data.rp <<T
+hello
+T
+file.write app/src/main.c <<T
+int main(void){return 0;}
+T
+
+env.set HOME=home
+env.set USER=tester
+run.build as build
+@response build
+  rc.ok
+  file.exists home/out-tester/home_modules.tar
+  file.exists build/app/embedded.h
+  file.contains build/app/embedded.h EMBED_MODULES_EXTRACT_DIR "home/ext-tester"
+  file.contains build/app/embedded.h _binary_home_out_tester_home_modules_tar_start
+@end
+env.unset HOME
+env.unset USER

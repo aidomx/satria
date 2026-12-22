@@ -27,6 +27,17 @@ mod.archive.dir = ../ruka/modules
 
 The source root defines what is considered for archiving. Exclusion rules determine what is omitted.
 
+Archive and embedded paths accept the `{user}` placeholder. `/home/{user}`
+expands to the current user's home directory on every platform (`$HOME` on
+POSIX, `%USERPROFILE%` on Windows); any other `{user}` expands to the user
+name. For example:
+
+```text
+mod.archive.dir = /home/{user}/.rupa
+bademod.file = /home/{user}/.rupa/rupa_modules.tar
+bademod.extract = /home/{user}/.rupa
+```
+
 `.git` and `.satria` are excluded from source archives by default (the latter
 keeps build state out of the archive so a no-op does not look stale).
 

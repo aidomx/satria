@@ -1,12 +1,18 @@
 # Buildfile Field Reference
 
-Reference for the Buildfile keys that satria v1.1.0 actually accepts.
+Reference for the Buildfile keys that satria v1.1.5 actually accepts.
 Keys are written as `section.subkey = value`. A few keys have per-platform
 variants (`library.<platform>`, `flags.<platform>`) and workspace-only forms
 (`<project>.<key>`); those are noted in place.
 
 For concepts and layout, see the [Buildfile guide](../guide/buildfile.md) and
 the [workspace guide](../guide/workspace.md).
+
+Path values accept the placeholder `{user}`. `/home/{user}` expands to the
+current user's home directory on every platform (`$HOME` on POSIX,
+`%USERPROFILE%` on Windows); any other `{user}` expands to the user name.
+For example, `/home/{user}/.rupa` becomes `/home/<user>/.rupa` on Linux and
+`C:/Users/<user>/.rupa` on Windows.
 
 ## Mode
 
@@ -153,12 +159,12 @@ bademod.pattern = .rp
 
 | Subkey | Purpose |
 |---|---|
-| `file` | Use an existing archive. Relative to the workspace root in workspace mode. |
+| `file` | Use an existing archive. Relative to the workspace root in workspace mode. Accepts `{user}`. |
 | `src` | Archive the contents of this folder instead of using `file`. |
 | `key` | Access key for `getEmbed("<key>")`. Default: the entry name. |
 | `type` | Label in the `type` field of `Embedded`. Default: `archive` when `.file`/`.src` is set, otherwise `asset`. |
 | `variable` | Name used in the generated compatibility macros, `EMBED_<VARIABLE>_*`. |
-| `extract` | Extraction target, exposed as the `extract` field (and `EMBED_<VARIABLE>_EXTRACT_DIR`). |
+| `extract` | Extraction target, exposed as the `extract` field (and `EMBED_<VARIABLE>_EXTRACT_DIR`). Accepts `{user}`. |
 | `pattern` | Only files matching this pattern are archived. |
 | `extension` | Content extension used to track archive/embed inputs, for example `.rp`. Falls back to `pattern`; it does not filter archive contents. |
 | `exclude` | Files and folders left out of the archive. |
@@ -204,7 +210,9 @@ mod.archive.dir = modules
 ```
 
 `with = tar` and `with.tar = true` select the tar format. `with.ext` selects the
-compression (`gz`, `xz`, and so on).
+compression (`gz`, `xz`, and so on). `archive.dir` accepts `{user}`, so
+`archive.dir = /home/{user}/.rupa` writes the archive in the user's home folder
+on every platform.
 
 When the project's content is not C source, declare its extension so freshness
 checks walk only those files:

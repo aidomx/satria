@@ -8,6 +8,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <pwd.h>
+#include <sys/types.h>
+#include <unistd.h>
 #endif
 
 /* ==================== Laporan build ==================== */
@@ -135,6 +139,76 @@ void mkdirs(const char *path) {
     }
   }
   fsMakeDir(tmp);
+}
+
+/* Expand `{user}` di path. `/home/{user}` (dengan '/' atau '\\') dipetakan ke
+   direktori home pengguna lintas platform: $HOME di POSIX, %USERPROFILE% di
+   Windows. `{user}` lain menjadi nama pengguna. Path tanpa placeholder
+   disalin apa adanya. */
+bool expandUserPath(const char *in, char *out, size_t n) {
+  if (!in || !out || n == 0) return false;
+  if (!strstr(in, "{user}")) {
+    if (strlen(in) >= n) return false;
+    copyStr(out, n, in);
+    return true;
+  }
+
+  const char *home = NULL;
+  const char *user = NULL;
+#ifdef _WIN32
+  home = getenv("USERPROFILE");
+  if (!home || !*home) home = getenv("HOME");
+  user = getenv("USERNAME");
+  if (!user || !*user) user = getenv("USER");
+#else
+  home = getenv("HOME");
+  if (!home || !*home) {
+    struct passwd *pw = getpwuid(getuid());
+    if (pw) home = pw->pw_dir;
+  }
+  user = getenv("USER");
+  if (!user || !*user) user = getenv("LOGNAME");
+  if (!user || !*user) {
+    struct passwd *pw = getpwuid(getuid());
+    if (pw) user = pw->pw_name;
+  }
+#endif
+  if (!home || !*home) return false;
+
+  char homeNorm[SATRIA_MAX_PATH];
+  copyStr(homeNorm, sizeof(homeNorm), home);
+  pathNormalizeSlash(homeNorm);
+  if (!user || !*user) {
+    const char *slash = strrchr(homeNorm, '/');
+    user = slash ? slash + 1 : homeNorm;
+  }
+
+  size_t o = 0;
+  const char *p = in;
+  while (*p) {
+    const char *rep = NULL;
+    size_t adv = 0;
+    if ((strncmp(p, "/home/{user}", 12) == 0 || strncmp(p, "\\home\\{user}", 12) == 0) &&
+        (p[12] == '\0' || p[12] == '/' || p[12] == '\\')) {
+      rep = homeNorm;
+      adv = 12; /* "/home/{user}" */
+    } else if (strncmp(p, "{user}", 6) == 0) {
+      rep = user;
+      adv = 6;
+    }
+    if (rep) {
+      size_t l = strlen(rep);
+      if (o + l >= n) return false;
+      memcpy(out + o, rep, l);
+      o += l;
+      p += adv;
+      continue;
+    }
+    if (o + 1 >= n) return false;
+    out[o++] = *p++;
+  }
+  out[o] = '\0';
+  return true;
 }
 
 void mkparent(const char *path) {

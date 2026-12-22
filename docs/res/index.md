@@ -44,11 +44,13 @@ cd hello && satria init && satria   # produces bin/hello
 
 ## Version scope
 
-This snapshot documents **satria v1.1.0**: hybrid workspaces where C and C++
-projects build together in one workspace (`use workspace hybrid`, `c`/`cpp`,
-and per-project `<project>.lang`), library-only workspace projects
-(`output.binary = false` with a library) compiled and tracked like normal
-projects, ad-hoc compile (`-o`/`-b`/`-F`), `--dev`, declared project
+This snapshot documents **satria v1.1.5**: portable `{user}` path placeholders
+in archive and embedded settings (`/home/{user}` expands to the user's home
+directory, any other `{user}` to the user name), on top of hybrid workspaces
+where C and C++ projects build together in one workspace (`use workspace
+hybrid`, `c`/`cpp`, and per-project `<project>.lang`), library-only workspace
+projects (`output.binary = false` with a library) compiled and tracked like
+normal projects, ad-hoc compile (`-o`/`-b`/`-F`), `--dev`, declared project
 languages (`use project c|cpp`), the native unit-test runner and `.test` DSL
 on POSIX and Windows/MSVC, single-project `release.*`, and unique members in
 static-library archives. Features still in flux are documented in the

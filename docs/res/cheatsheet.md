@@ -1,6 +1,6 @@
-# satria v1.1.0 — Cheatsheet
+# satria v1.1.5 — Cheatsheet
 
-Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v1.1.0 (hybrid workspace C/C++ dengan `use workspace hybrid|c|cpp` dan `<proyek>.lang`, proyek library-only, mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, `use project c|cpp`, `release.*` single-project, dan runner unit test native); source dipakai untuk memeriksa detail implementasi yang relevan.
+Referensi cepat untuk penggunaan sehari-hari. Berdasarkan dokumentasi `satria` v1.1.5 (hybrid workspace C/C++ dengan `use workspace hybrid|c|cpp` dan `<proyek>.lang`, proyek library-only, mode ad-hoc `-o`/`-b`/`-F`, flag `--dev`, `use project c|cpp`, `release.*` single-project, placeholder `{user}` di path arsip/embedded, dan runner unit test native); source dipakai untuk memeriksa detail implementasi yang relevan.
 
 ---
 
@@ -563,6 +563,10 @@ mod.extension = .rp
 
 `.git` dikecualikan dari source archive secara default.
 
+Path arsip/embedded menerima placeholder `{user}`: `/home/{user}` menjadi
+direktori home pengguna (`$HOME` di POSIX, `%USERPROFILE%` di Windows) dan
+`{user}` lain menjadi nama pengguna.
+
 `extension` menandai konten proyek untuk pelacakan freshness (mode workspace):
 walk hanya menyentuh berkas `.rp` (bukan seluruh isi folder), dan nilai ini
 diwarisi tiap entri `embedded.<n>` yang tidak punya `.extension` sendiri. Isi
@@ -863,7 +867,9 @@ release  = unit distribusi
 
 # 26. Catatan versi
 
-Dokumentasi ini diperbarui untuk satria v1.1.0: hybrid workspace C/C++
+Dokumentasi ini diperbarui untuk satria v1.1.5: placeholder `{user}` pada path
+archive/embedded (`/home/{user}` menjadi home pengguna, `{user}` lain menjadi
+nama pengguna). Dokumentasi satria v1.1.0 mencakup hybrid workspace C/C++
 (`use workspace hybrid|c|cpp|c++` dan `<proyek>.lang`), proyek library-only
 (`output.binary = false` + library) yang tetap dikompilasi, tercatat di
 CompDB, mengikuti cache/no-op workspace, dan memakai default release tanpa
@@ -895,5 +901,5 @@ SATRIA_CMD          path cmd.txt untuk bantuan CLI
 
 ---
 
-**Version:** satria v1.1.0
+**Version:** satria v1.1.5
 **Purpose:** quick reference, bukan spesifikasi lengkap Buildfile.

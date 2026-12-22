@@ -776,7 +776,10 @@ static void wsCacheSaveBody(const WsModel *m, const char *wsName) {
       }
       if (!archiveName || !archiveDir) ok = false;
       if (ok) {
-        char archive[WS_PATH_LEN];
+        char expandedDir[WS_PATH_LEN];
+        if (expandUserPath(archiveDir, expandedDir, sizeof(expandedDir)))
+          archiveDir = expandedDir;
+        char archive[WS_PATH_LEN * 2];
         snprintf(archive, sizeof(archive), "%s/%s.tar", archiveDir, archiveName);
         ok = wsCacheAdd(pf, st, proj, archive, 'O');
         if (ok) artifactCacheAdd(archive); /* arsip tanpa kode C -> artifact.cache §9 */

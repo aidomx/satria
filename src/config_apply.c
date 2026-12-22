@@ -24,6 +24,17 @@
 #include "util.h"
 /* ==================== Penerapan konfigurasi ==================== */
 
+/* Salin nilai path Buildfile ke Config; placeholder `{user}` diekspansi. */
+static void copyCfgPath(char *dst, size_t n, const char *value) {
+  char expanded[SATRIA_MAX_PATH * 2];
+  if (expandUserPath(value, expanded, sizeof(expanded))) {
+    copyStr(dst, n, expanded);
+    return;
+  }
+  fprintf(stderr, "satria: cannot expand user path '%s' (HOME/USERPROFILE not set?)\n", value);
+  copyStr(dst, n, value);
+}
+
 /*
  * Buildfile sengaja berupa file konfigurasi YAML-like kecil. Kita hanya
  * mem-parse subset yang dimiliki satria: section, dua level nesting, dan
@@ -152,9 +163,9 @@ static void configApply(Config *c, const char *section, const char *sub, const c
     } else if (subsub && strcmp(subsub, "archive") == 0) {
       if (strcmp(key, "exclude") == 0) addCommaList(&e->excludes, value);
     } else if (strcmp(key, "src") == 0) {
-      copyStr(e->src, sizeof(e->src), value);
+      copyCfgPath(e->src, sizeof(e->src), value);
     } else if (strcmp(key, "extract") == 0) {
-      copyStr(e->extract, sizeof(e->extract), value);
+      copyCfgPath(e->extract, sizeof(e->extract), value);
     } else if (strcmp(key, "pattern") == 0) {
       copyStr(e->pattern, sizeof(e->pattern), value);
     } else if (strcmp(key, "extension") == 0) {
@@ -163,14 +174,14 @@ static void configApply(Config *c, const char *section, const char *sub, const c
     } else if (strcmp(key, "enable") == 0 && parseBool(value, &b)) {
       e->enable = b;
     } else if (strcmp(key, "dir") == 0) {
-      copyStr(e->archiveDir, sizeof(e->archiveDir), value);
+      copyCfgPath(e->archiveDir, sizeof(e->archiveDir), value);
     } else if (strcmp(key, "name") == 0) {
       copyStr(e->archiveName, sizeof(e->archiveName), value);
     } else if (strcmp(key, "file") == 0) {
       /* embedded.<n>.file: pakai arsip jadi (skip tar). Ditangani lebih
          lanjut di configFinalizeEntry. */
       e->usePrebuilt = true;
-      copyStr(e->prebuiltPath, sizeof(e->prebuiltPath), value);
+      copyCfgPath(e->prebuiltPath, sizeof(e->prebuiltPath), value);
     } else if (strcmp(key, "variable") == 0) {
       /* Override prefix macro EMBED_<N>_ — mis. BUILTIN_MODULES. */
       copyStr(e->variable, sizeof(e->variable), value);
@@ -277,7 +288,7 @@ static void configApply(Config *c, const char *section, const char *sub, const c
       return;
     }
     if (strcmp(key, "src") == 0) {
-      copyStr(e->src, sizeof(e->src), value);
+      copyCfgPath(e->src, sizeof(e->src), value);
     } else if (strcmp(key, "pattern") == 0) {
       copyStr(e->pattern, sizeof(e->pattern), value);
     } else if (strcmp(key, "extension") == 0) {
@@ -287,7 +298,7 @@ static void configApply(Config *c, const char *section, const char *sub, const c
     } else if (strcmp(key, "name") == 0) {
       copyStr(e->archiveName, sizeof(e->archiveName), value);
     } else if (strcmp(key, "dir") == 0) {
-      copyStr(e->archiveDir, sizeof(e->archiveDir), value);
+      copyCfgPath(e->archiveDir, sizeof(e->archiveDir), value);
     }
     c->binary = false; /* proyek kemasan tidak memproduksi binary */
     c->libRequested = false;
