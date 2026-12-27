@@ -1,5 +1,5 @@
 import http, spec, fs from rupa
-import * as docs from ./app/main
+import * as docs from ./app.main
 
 /**
  * serve.rp — preview dokumentasi saat `rupa go dev`.
@@ -54,5 +54,4 @@ app.get("/:a/:b/:c/:d", view)
 /* Path di luar pola (mis. terlalu dalam) → halaman 404 yang sama. */
 app.notFound(view)
 
-app.listen(spec.settings.port,
-           "Dokumentasi satria: http://{{spec.settings.host}}:{{spec.settings.port}}")
+app.listen(spec.settings.port, "Dokumentasi satria: http://{{spec.settings.host}}:{{spec.settings.port}}")
