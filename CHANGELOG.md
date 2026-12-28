@@ -1,14 +1,24 @@
+# v1.1.6
+- 31aedf3 chore: new release v1.1.6
+- 46f6fd2 fix: Clean up build.log if there are no errors
+- cce9559 docs: tidying up the sidebar and footer layout
+- 7f41e29 docs: remove relative path import
+- 46e1765 feat: add libpq-dev and libmariadb-dev for rupa language
+
 # v1.1.5
+- 8e9518e chore: changelog v1.1.5
 - a799d36 chore(release): satria v1.1.5
 - d89eb7c ci: clone rupa submodules anonymously in docs workflow
 
 # v1.1.0
+- 945fcee chore: changelog v1.1.0
 - a8a3b79 chore(release): satria v1.1.0
 - 3bed418 ci: build satria from checkout in docs workflow
 - 305b5b4 docs: move docs to use rupa language
 - 0947af4 Delete CNAME
 
 # v1.0.0
+- 8f3d3a1 chore: changelog v1.0.0
 - a490aa9 docs: add release note for backup, clean, and mini_windows
 - d88c74d docs: regenerate CHANGELOG
 - fb381e5 chore: unit test windows/MSVC
