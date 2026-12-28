@@ -34,6 +34,7 @@
   </div>
 
   <footer class="Foot">
-    satria documentation — built with Rupa and its markdown module.
+    <p>© satria documentation — 2026</p>
+    <p>Built with <a href="https://github.com/aidomx/rupa">rupa</a> and its markdown module.</p>
   </footer>
 </layout>
