@@ -115,6 +115,7 @@ workspaceRun()         Validate build state & execute
 > - Workspace: `log = true|false` dipulihkan dari `startup.state` (`commonLines`) dan dipakai untuk memutuskan relay. Terverifikasi: `log = true` + warning sungguhan membuat `.satria/build.log`, dan `satria --log` menampilkannya.
 > - Single-project: `log = true|false` dipulihkan dari `startup.state` lewat cache konfigurasi (`cfgCacheLoad`, validasi mtime+size Buildfile; Buildfile tidak dibuka pada cache hit). Pembacaan `Buildfile` langsung (`buildLogEnabled`) sudah dihapus. Terverifikasi: cold `log=true` membuat `build.log`, `log=false` berhenti menulis, dan recompile tanpa mengubah Buildfile tetap ter-log (flag dari cache).
 > - `build.log` hanya dibuat saat ada baris diagnostik (warning, error, failed). Build sukses tanpa diagnostik tidak menghasilkan file. Ini perilaku yang diharapkan, dan sekarang tertulis di sini.
+> - Isi `build.log` lama dihapus saat relay mulai (`buildLogBegin`). Tanpa ini, build yang sukses tanpa diagnostik meninggalkan log basi dan `satria --log` menampilkan warning yang sudah diperbaiki. Terverifikasi di `tests/unit/common/build_log.test`: setelah build berwarning, build no-op berikutnya membuat file hilang.
 
 Berfungsi untuk menyimpan informasi seperti warning, error, dan Kegagalan dari proses build.
 

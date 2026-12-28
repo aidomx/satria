@@ -101,6 +101,11 @@ void buildLogBegin(void) {
     close(p[1]); close(original); return;
   }
   close(p[1]);
+  /* Buang log build sebelumnya. Build berikutnya yang sukses tanpa
+     diagnostik tidak boleh meninggalkan isi lama, karena `satria --log`
+     akan menampilkan warning/error yang sudah tidak ada. File dibuat lagi
+     oleh relay/capture hanya saat ada baris diagnostik (startup.md §3). */
+  unlink(".satria/build.log");
   saved_err = original;
   relay = pid;
   log_active = 1;

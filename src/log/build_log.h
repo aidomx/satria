@@ -17,6 +17,8 @@ int buildLogActive(void);
  * buffer, SELURUH buffer ditulis (konteks source/note ikut — `satria log`
  * memperlihatkan diagnostic lengkap saat log = true memindahkan output
  * mentah dari report). Tanpa diagnostik: tidak ada tulisan, file tidak
- * dibuat (design/startup.md §3). No-op bila relay tidak aktif (log = false).
+ * dibuat (design/startup.md §3). File lama dihapus di buildLogBegin supaya
+ * build bersih tidak meninggalkan diagnostik basi. No-op bila relay tidak
+ * aktif (log = false).
  */
 void buildLogCapture(const char *buf, size_t n);

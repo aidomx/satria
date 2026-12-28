@@ -32,15 +32,18 @@ run.cmd -j2 --log as shown
   out.contains BUILDLOG_UNIT_WARNING
 @end
 
-# No-op tidak menulis ulang log.
+# No-op tidak meninggalkan log lama. Build tanpa diagnostik menghapus
+# build.log sebelumnya agar `satria --log` tidak menampilkan warning basi.
 @set before size(.satria/build.log)
 run.build as noop
-@set after size(.satria/build.log)
-@set same {before} == {after}
-file.write same.txt <<T
-{same}
+@response noop
+  file.absent .satria/build.log
+@end
+@set before {before} > 0
+file.write before.txt <<T
+{before}
 T
-file.contains same.txt ^1$
+file.contains before.txt ^1$
 
 # Sumber invalid: build gagal dan kegagalan tercatat di log.
 file.append {eng} "invalid buildlog syntax !!!"
