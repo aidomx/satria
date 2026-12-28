@@ -1,46 +1,37 @@
-# Release Note - satria v1.1.5
+# Release Note - satria v1.1.6
 
-satria v1.1.5 adds portable `{user}` placeholders to archive and embedded
-paths, so a `WsBuildfile` can refer to the current user's home folder or user
-name without platform-specific environment variables.
+satria v1.1.6 fixes a stale `build.log`: a build that ends without a warning or
+error now leaves no old diagnostics behind, so `satria --log` never shows a
+message from an earlier build.
 
-## `{user}` path placeholders
+## `build.log` cleanup
 
-Archive and embedded path settings now expand `{user}` while the
-configuration is parsed:
+When `log = true`, satria relays compiler stderr through a pipe and writes only
+lines that look like diagnostics. Before this release the file was never
+removed, so a warning that was already fixed stayed visible in `satria --log`.
 
-- `/home/{user}` (and `\home\{user}`) expands to the current user's home
-  directory: `$HOME` on POSIX (falling back to the password database) and
-  `%USERPROFILE%` on Windows (falling back to `HOME`).
-- Any other `{user}` expands to the user name: `$USER` / `$LOGNAME` on POSIX
-  (falling back to the password database) and `%USERNAME%` on Windows
-  (falling back to `USER`).
-- Paths without a placeholder are copied unchanged.
+Now the relay removes `.satria/build.log` when the build starts:
 
-Expanded settings cover workspace archive and embedded entries:
+- A build with a warning or error writes a fresh file, as before.
+- A build without diagnostics leaves no file, and `satria --log` answers
+  `build.log belum tersedia`.
+- A failed build still appends the `satria: build failed (exit status N)`
+  line.
 
-```text
-mod.archive.dir = /home/{user}/.rupa
-bademod.file = /home/{user}/.rupa/rupa_modules.tar
-bademod.extract = /home/{user}/.rupa
-bademod.dir = /home/{user}/.rupa
-```
-
-`archive.dir`, `embedded.<entry>.src`, `.file`, `.extract`, and archive
-output `.dir` are all expanded. The workspace cache also expands
-`archive.dir` when recording archive artifacts, so cache/no-op validation
-tracks the resolved path. The configuration cache schema version is bumped
-(18 -> 19) so old cached startup state is discarded and placeholders are
-reparsed.
-
-If the required home or user value cannot be determined, satria prints a
-warning and keeps the original value instead of failing the build.
+The file is removed at the start of the build, not truncated at the end,
+because the relay and the captured compiler output both open the file in
+append mode.
 
 ## Documentation and tests
 
-- The embedded/archive guide, Buildfile field reference, cheatsheet, and
-  documentation index document `{user}` expansion for archive and embedded
-  paths.
-- A new `user_placeholder` unit test verifies `/home/{user}` and `{user}`
-  expansion through a workspace archive, prebuilt embedded archive path, and
-  generated `EMBED_*_EXTRACT_DIR` macro.
+- `design/startup.md` and a new `maps/build-log.md` record the cleanup step.
+- `build_log` unit test (`tests/unit/common/build_log.test`) now requires the
+  file to be absent after a no-op build that follows a warning build. Suite
+  result: 17 pass, 0 fail.
+
+## Other changes
+
+- Docs site: sidebar and footer layout tidied, and a relative path import
+  removed from `docs/serve.rp`.
+- Docs CI installs `libpq-dev` and `libmariadb-dev` for the rupa language
+  toolchain.
