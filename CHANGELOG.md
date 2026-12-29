@@ -1,4 +1,11 @@
+# v1.2.0
+- da4b843 chore: release note, up version from 1.1.6 to 1.2.0 and archives of old release note
+- 5c12c37 feat: up limit cdeps 16 to 64, ordering cdeps, and docs
+- e8d68e0 design: multilanguage supported
+- c5252b5 refactor: migration to `Satriafile` and deprecated `Buildfile,WsBuildfile` on v1.1.6, docs, tests, and other files are synchronized
+
 # v1.1.6
+- bf2545e chore: changelog v1.1.6
 - 31aedf3 chore: new release v1.1.6
 - 46f6fd2 fix: Clean up build.log if there are no errors
 - cce9559 docs: tidying up the sidebar and footer layout
