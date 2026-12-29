@@ -4,7 +4,7 @@ satria's implementation is organized around several concerns rather than a monol
 
 ## Configuration
 
-Buildfiles are parsed into project/workspace configuration. Aliases allow common namespaces such as `clean`, `library`, and `output` to be addressed compactly.
+Satriafiles are parsed into project/workspace configuration. Aliases allow common namespaces such as `clean`, `library`, and `output` to be addressed compactly.
 
 ## Dependency tracking
 

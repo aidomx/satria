@@ -2,7 +2,7 @@
 
 ## The basic idea
 
-satria is a declarative build tool for C and C++ projects. A project is described by a `Buildfile`; satria handles compilation, dependency tracking, incremental builds, libraries, workspaces, embedded assets, compile commands, and packaging.
+satria is a declarative build tool for C and C++ projects. A project is described by a `Satriafile`; satria handles compilation, dependency tracking, incremental builds, libraries, workspaces, embedded assets, compile commands, and packaging.
 
 The intended user experience is simple: a conventional project should require very little configuration, while unusual projects can opt into explicit settings.
 
@@ -30,7 +30,7 @@ The full install steps, including Windows, are in the
 ## Minimal project
 
 A standard project — `src/` for sources, optionally `include/` for public
-headers — needs only one line in its Buildfile:
+headers — needs only one line in its Satriafile:
 
 ```text
 use project
@@ -51,7 +51,7 @@ cd hello && satria init && satria   # produces bin/hello
 ```
 
 Non-standard layouts stay free: any field declared explicitly wins over
-the convention (see [Buildfile](buildfile.md)).
+the convention (see [Satriafile](buildfile.md)).
 
 ## Initialize
 
@@ -59,7 +59,7 @@ the convention (see [Buildfile](buildfile.md)).
 satria init
 ```
 
-Creates the minimal Buildfile above — just `use project`.
+Creates the minimal Satriafile above — just `use project`.
 
 For a guided walkthrough — project name, optional `include/`, workspace
 with member projects and `depends_on` — use the interactive scaffold:
@@ -80,7 +80,7 @@ For a workspace:
 satria init -w
 ```
 
-creates a `WsBuildfile` listing projects:
+creates a `Satriafile` listing projects:
 
 ```text
 use workspace
@@ -104,7 +104,7 @@ A workspace can mix C and C++ member projects. `use workspace` defaults to
 satria
 ```
 
-Without arguments satria searches for `Buildfile` and builds the project.
+Without arguments satria searches for `Satriafile` and builds the project.
 
 ## Other common commands
 
@@ -116,13 +116,13 @@ satria help
 satria -j4
 satria -j1
 satria watch
-satria src/x.c -o build/x.o -b bin/x   # ad-hoc, no Buildfile
+satria src/x.c -o build/x.o -b bin/x   # ad-hoc, no Satriafile
 satria test miniws                    # unit-test suite (repo checkout)
 ```
 
 `-j` enables the normal parallel build behavior; `-jN` chooses an explicit job
 count. `satria watch` monitors a background build (`background = true`, see
-[Buildfile](buildfile.md#background-build)) until it finishes, prints the
+[Satriafile](buildfile.md#background-build)) until it finishes, prints the
 build summary and exits.
 
 ## Version

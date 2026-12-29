@@ -86,16 +86,21 @@ bool wsMemberCwdDetect(char *wsRootOut, size_t wsRootN, char *memberOut, size_t 
     *slash = '\0';
     if (!probe[0]) break;
 
-    /* Kandidat induk: WsBuildfile, lalu nama lama Buildfile.ws /
-       Buildfile.workspace (urutan sama dengan workspaceFileName; jalur ini
-       tidak memperingatkan karena hanya memeriksa keanggotaan). */
+    /* Kandidat induk: Satriafile (hanya bila `use workspace`), lalu nama
+       lama WsBuildfile / Buildfile.ws / Buildfile.workspace (urutan sama
+       dengan workspaceFileName; jalur ini tidak memperingatkan karena hanya
+       memeriksa keanggotaan). */
     char wsf[WS_PATH_LEN + 40];
     const char *wsName = NULL;
-    static const char *candidates[] = {WORKSPACE_FILENAME, WORKSPACE_FILENAME_DEPRECATED,
-                                       WORKSPACE_FILENAME_LEGACY};
+    static const char *candidates[] = {SATRIA_FILENAME, WORKSPACE_FILENAME_LEGACY_WS,
+                                       WORKSPACE_FILENAME_LEGACY_OLD,
+                                       WORKSPACE_FILENAME_LEGACY_OLDER};
     for (size_t ci = 0; ci < sizeof(candidates) / sizeof(candidates[0]) && !wsName; ci++) {
       snprintf(wsf, sizeof(wsf), "%s/%s", probe, candidates[ci]);
-      if (fsFileExists(wsf)) wsName = candidates[ci];
+      if (!fsFileExists(wsf)) continue;
+      if (strcmp(candidates[ci], SATRIA_FILENAME) == 0 && useFileMode(wsf) != USE_WORKSPACE)
+        continue;
+      wsName = candidates[ci];
     }
     if (!wsName) continue;
 

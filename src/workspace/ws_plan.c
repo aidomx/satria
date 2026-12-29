@@ -71,7 +71,9 @@ static void wsPlanComputeOne(const WsModel *m, const WsWork *work, int i,
   WsLang langEff = wsProjectLang(m, work[i].idx);
   const char *langTag = langEff == WS_LANG_C ? "c" : langEff == WS_LANG_CPP ? "cpp" : "hybrid";
   char bfLabel[WS_NAME_LEN + 48];
-  snprintf(bfLabel, sizeof(bfLabel), "%s:%s:%s", WORKSPACE_FILENAME, work[i].name, langTag);
+  const char *wsf = workspaceFileName();
+  if (!wsf) wsf = SATRIA_FILENAME;
+  snprintf(bfLabel, sizeof(bfLabel), "%s:%s:%s", wsf, work[i].name, langTag);
   bool route = false;
   out->fast = wsFastStateValidOut(bfLabel, libOnly, &route) ? 1 : 0;
   out->route = route ? 1 : 0;

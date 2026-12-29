@@ -107,7 +107,7 @@ static void benchGenSatriaWsBuildfile(Bench *b, const char *ws) {
   char path[BENCH_PATH_LEN], tmp[BENCH_PATH_LEN];
   const char *env = getenv("TMPDIR");
   snprintf(tmp, sizeof(tmp), "%s/rupa-system", env && *env ? env : "/tmp");
-  benchPathCat(path, sizeof(path), ws, "/WsBuildfile");
+  benchPathCat(path, sizeof(path), ws, "/Satriafile");
   FILE *f = fopen(path, "wb");
   if (!f) return;
   fputs("use workspace c\n", f);

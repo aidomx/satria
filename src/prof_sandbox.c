@@ -57,8 +57,12 @@ static uint64_t profFnvStr(uint64_t h, const char *s) {
 static int buildSandboxed(ProfCtx *p, const char *passKind) {
   Config c = configDefaults();
   char bf[SATRIA_MAX_PATH * 2 + 16];
-  snprintf(bf, sizeof(bf), "%s/Buildfile", p->dir);
+  snprintf(bf, sizeof(bf), "%s/%s", p->dir, SATRIA_FILENAME);
   bool haveBf = fsFileExists(bf);
+  if (!haveBf) {
+    snprintf(bf, sizeof(bf), "%s/%s", p->dir, PROJECT_FILENAME_LEGACY);
+    haveBf = fsFileExists(bf);
+  }
 
   if (!fsSetCwd(p->dir)) {
     fprintf(stderr, "satria: profile %s=%s: cannot enter directory\n", passKind, p->target);
@@ -68,7 +72,7 @@ static int buildSandboxed(ProfCtx *p, const char *passKind) {
   profPhaseBegin("config");
   if (haveBf && !loadConfigEx(&c, bf, false)) {
     profPhaseEnd(0, 0);
-    fprintf(stderr, "satria: profile %s=%s: Buildfile tidak bisa dimuat\n", passKind, p->target);
+    fprintf(stderr, "satria: profile %s=%s: Satriafile tidak bisa dimuat\n", passKind, p->target);
     return 1;
   }
   if (!haveBf) configFinalize(&c); /* konvensi proyek standar */

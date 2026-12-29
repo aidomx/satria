@@ -21,7 +21,7 @@ Without a mapping, the source path is preserved.
 
 Binary entries may omit the `.exe` suffix: when the exact source is absent,
 the packer falls back to `<source>.exe` (a Windows-linked binary is
-`bin/satria.exe` while the Buildfile says `bin/satria`). The packaged path keeps
+`bin/satria.exe` while the Satriafile says `bin/satria`). The packaged path keeps
 the destination as configured.
 
 ## Package formats

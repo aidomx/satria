@@ -52,7 +52,7 @@ static bool benchSingleAppend(const char *path, const char *data) {
 
 static void benchGenBuildfile(Bench *b, const char *ws) {
   char path[BENCH_PATH_LEN];
-  benchPathCat(path, sizeof(path), ws, "/Buildfile");
+  benchPathCat(path, sizeof(path), ws, "/Satriafile");
   FILE *f = fopen(path, "wb");
   if (!f) return;
   fputs("use project c\n", f);
@@ -173,7 +173,7 @@ static void benchGenTupfile(const Bench *b, const char *ws) {
    sementara (seperti sed di compare.sh) lalu dikembalikan. */
 bool benchBuildfileCompdb(const char *ws, bool enabled) {
   char path[BENCH_PATH_LEN];
-  benchPathCat(path, sizeof(path), ws, "/Buildfile");
+  benchPathCat(path, sizeof(path), ws, "/Satriafile");
   FILE *f = fopen(path, "rb");
   if (!f) return false;
   char buf[16384];

@@ -19,6 +19,7 @@
 #include "profile.h"
 #include "test.h"
 #include "uses/workspace.h"
+#include "uses/use.h"
 
 #if __has_include("version.h")
 #include "version.h" /* build/version.h — dihasilkan dari .satria-version */
@@ -172,8 +173,30 @@ int satriaRun(int argc, const char *argv[]) {
     return cmdTest(bs.test_argv, bs.test_argc, argv[0]);
   }
 
-  /* Workspace hanya dipilih melalui -w. Keberadaan WsBuildfile tidak
-     boleh mengubah mode CLI secara implisit. */
+  /* Resolusi file konfigurasi default: `Satriafile` diutamakan, dan mode
+     project/workspace ditentukan oleh baris `use project` / `use workspace`
+     di dalamnya. Nama lama (Buildfile, WsBuildfile, Buildfile.ws,
+     Buildfile.workspace) tetap dibaca dengan peringatan deprecasi. */
+  bool cfgCmd =
+      (bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN || bs.cmd == CMD_RELEASE ||
+       bs.cmd == CMD_WATCH);
+  bool haveCfg = false;
+  if (cfgCmd) {
+    bool satriaFile = bs.have_f ? strcmp(bs.buildfile, SATRIA_FILENAME) == 0
+                                : fsFileExists(SATRIA_FILENAME);
+    if (satriaFile && useFileMode(SATRIA_FILENAME) == USE_WORKSPACE) {
+      bs.want_workspace = true;
+      haveCfg = true;
+    } else if (!bs.want_workspace && !bs.have_f) {
+      const char *pf = projectConfigFileName();
+      if (pf) {
+        bs.buildfile = pf;
+        haveCfg = true;
+      }
+    } else {
+      haveCfg = true;
+    }
+  }
   if (bs.want_workspace) {
     if ((bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN || bs.cmd == CMD_RELEASE) &&
         memberCwdRejected()) {
@@ -244,12 +267,13 @@ int satriaRun(int argc, const char *argv[]) {
     return rc;
   }
 
-  /* Di root workspace tanpa Buildfile single-project, jangan jatuh ke
+  /* Di root workspace lama (WsBuildfile) tanpa file project, jangan jatuh ke
      parser single-project; tampilkan petunjuk flag yang benar. */
   if ((bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN || bs.cmd == CMD_RELEASE) &&
-      !bs.have_f && !fsFileExists("Buildfile") && workspaceFileExists()) {
-    fprintf(stderr, "satria: Buildfile single-project tidak ditemukan\n"
-                    "        gunakan 'satria -w' untuk workspace\n");
+      !bs.have_f && !haveCfg && workspaceFileExists()) {
+    fprintf(stderr, "satria: %s single-project tidak ditemukan\n"
+                    "        gunakan 'satria -w' untuk workspace\n",
+            SATRIA_FILENAME);
     rc = 2;
     goto done;
   }
@@ -336,8 +360,8 @@ int satriaRun(int argc, const char *argv[]) {
   /* -xf: hapus file sementara setelah command selesai. Buildfile asli
      tidak pernah ditulis, jadi tidak ada yang berisiko hilang. */
   if (bs.conv_abs && !bs.conv_keep) {
-    fsRemoveFile("Buildfile.xf.tmp");
-    printf("> Removed    : %s (sementara, dari %s)\n", "Buildfile.xf.tmp", bs.conv_abs);
+    fsRemoveFile("Satriafile.xf.tmp");
+    printf("> Removed    : %s (sementara, dari %s)\n", "Satriafile.xf.tmp", bs.conv_abs);
   }
 
 done:

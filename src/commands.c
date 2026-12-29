@@ -169,10 +169,17 @@ void showHelp(void) {
 /* ==================== init ==================== */
 
 int cmdInit(const char *buildfilePath) {
-  const char *path = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *path = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   if (fsFileExists(path)) {
     printf("> %s already exists, nothing to do\n", path);
     return 0;
+  }
+  /* Nama lama tidak boleh tertimpa diam-diam: pengguna akan punya dua file
+     konfigurasi. Minta rename dulu. */
+  if (strcmp(path, SATRIA_FILENAME) == 0 && fsFileExists(PROJECT_FILENAME_LEGACY)) {
+    fprintf(stderr, "satria: %s already exists — rename it to %s, then run init again\n",
+            PROJECT_FILENAME_LEGACY, path);
+    return 1;
   }
 
   FILE *fp = fopen(path, "w");
@@ -202,8 +209,9 @@ int cmdInitWorkspace(const char *buildfilePath) {
   }
   /* Nama lama tidak boleh tertimpa diam-diam oleh file baru: pengguna akan
      punya dua workspace file dan yang lama berhenti terbaca. Minta rename. */
-  if (strcmp(path, WORKSPACE_FILENAME) == 0) { /* jalur default, bukan -f */
-    static const char *legacy[] = {WORKSPACE_FILENAME_DEPRECATED, WORKSPACE_FILENAME_LEGACY};
+  if (strcmp(path, SATRIA_FILENAME) == 0) { /* jalur default, bukan -f */
+    static const char *legacy[] = {WORKSPACE_FILENAME_LEGACY_WS, WORKSPACE_FILENAME_LEGACY_OLD,
+                                   WORKSPACE_FILENAME_LEGACY_OLDER};
     for (size_t i = 0; i < sizeof(legacy) / sizeof(legacy[0]); i++) {
       if (!fsFileExists(legacy[i])) continue;
       fprintf(stderr, "satria: %s already exists — rename it to %s, then run init again\n",
@@ -542,15 +550,23 @@ int cmdInteractiveInit(bool here, bool noRun, int jobs) {
     }
     if (!conflictPath[0]) {
       if (wantWs) {
-        if (fsFileExists(WORKSPACE_FILENAME))
-          copyStr(conflictPath, sizeof(conflictPath), WORKSPACE_FILENAME);
-        else if (fsFileExists(WORKSPACE_FILENAME_DEPRECATED))
-          copyStr(conflictPath, sizeof(conflictPath), WORKSPACE_FILENAME_DEPRECATED);
-        else if (fsFileExists(WORKSPACE_FILENAME_LEGACY))
-          copyStr(conflictPath, sizeof(conflictPath), WORKSPACE_FILENAME_LEGACY);
+        static const char *wsCand[] = {SATRIA_FILENAME, WORKSPACE_FILENAME_LEGACY_WS,
+                                       WORKSPACE_FILENAME_LEGACY_OLD,
+                                       WORKSPACE_FILENAME_LEGACY_OLDER};
+        for (size_t wi = 0; wi < sizeof(wsCand) / sizeof(wsCand[0]); wi++) {
+          if (fsFileExists(wsCand[wi])) {
+            copyStr(conflictPath, sizeof(conflictPath), wsCand[wi]);
+            break;
+          }
+        }
       } else {
-        initPath(p, sizeof(p), flat ? "" : name, "Buildfile");
-        if (fsFileExists(p)) copyStr(conflictPath, sizeof(conflictPath), p);
+        initPath(p, sizeof(p), flat ? "" : name, PROJECT_FILENAME);
+        if (fsFileExists(p))
+          copyStr(conflictPath, sizeof(conflictPath), p);
+        else {
+          initPath(p, sizeof(p), flat ? "" : name, PROJECT_FILENAME_LEGACY);
+          if (fsFileExists(p)) copyStr(conflictPath, sizeof(conflictPath), p);
+        }
       }
     }
     if (conflictPath[0]) {
@@ -683,7 +699,7 @@ int cmdInteractiveInit(bool here, bool noRun, int jobs) {
     }
 
     if (!wantWs) {
-      initPath(pb, sizeof(pb), flat ? "" : name, "Buildfile");
+      initPath(pb, sizeof(pb), flat ? "" : name, PROJECT_FILENAME);
       if (!writeNew(pb, body)) return 1;
     }
     initPath(psrc, sizeof(psrc), projDir, srcRel);
@@ -786,7 +802,7 @@ int cmdInteractiveInit(bool here, bool noRun, int jobs) {
     if (entered) {
       printf("\n> Build     : project\n");
       fflush(stdout);
-      brc = cmdBuild(jobs, "Buildfile");
+      brc = cmdBuild(jobs, PROJECT_FILENAME);
       if (brc == 0) {
 #ifdef _WIN32
         snprintf(bin, sizeof(bin), "bin\\%s.exe", name);

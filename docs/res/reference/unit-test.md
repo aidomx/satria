@@ -107,7 +107,7 @@ A minimal test:
 @suite project
 @purpose "smallest possible project builds and runs"
 
-file.write Buildfile <<T
+file.write Satriafile <<T
 use project
 T
 file.write src/main.c <<T

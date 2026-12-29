@@ -6,5 +6,5 @@ viewport = {
   width: "device-width",
   initialScale: 1
 }
-description = "Dokumentasi satria: build tool deklaratif untuk proyek C dan C++ — Buildfile, workspace, release, packaging, dan unit test."
+description = "Dokumentasi satria: build tool deklaratif untuk proyek C dan C++ — Satriafile, workspace, release, packaging, dan unit test."
 themeColor = "#2563eb"

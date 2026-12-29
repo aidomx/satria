@@ -19,7 +19,7 @@ content you choose freely.
 ## Declaring release
 
 The release configuration lives in one `release.*` section of
-`WsBuildfile` (workspace mode) — and equally in a project's `Buildfile`
+`Satriafile` (workspace mode) — and equally in a project's `Satriafile`
 (single-project mode). Keys are the same as `pack.*` because the release
 phase runs the pack engine:
 

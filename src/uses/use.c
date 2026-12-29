@@ -1,5 +1,6 @@
 #include "use.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /*
@@ -52,8 +53,39 @@ UseMode useLineMode(const char *text) {
   if (strcmp(text, "use project") == 0 || strcmp(text, "use alias") == 0)
     return USE_PROJECT;
   if (useLineLang(text)[0]) return USE_PROJECT; /* use project c|cpp|c++ */
-  if (strcmp(text, "use workspace") == 0) return USE_WORKSPACE;
+  if (strncmp(text, "use workspace", 13) == 0 &&
+      (text[13] == '\0' || text[13] == ' ' || text[13] == '\t'))
+    return USE_WORKSPACE;
   return USE_NONE;
 }
 
 bool useLineKnown(const char *text) { return useLineMode(text) != USE_NONE; }
+
+UseMode useFileMode(const char *path) {
+  if (!path || !path[0]) return USE_NONE;
+  FILE *fp = fopen(path, "r");
+  if (!fp) return USE_NONE;
+  char line[1024];
+  UseMode mode = USE_NONE;
+  while (fgets(line, sizeof(line), fp)) {
+    char *p = line;
+    /* Buang komentar dan spasi tepi, sama seperti parser config. */
+    char *hash = strchr(p, '#');
+    if (hash) *hash = '\0';
+    while (*p == ' ' || *p == '\t') p++;
+    size_t n = strlen(p);
+    while (n && (p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == ' ' || p[n - 1] == '\t'))
+      p[--n] = '\0';
+    if (!p[0]) continue;
+    /* `use workspace` boleh berargumen bahasa (`use workspace c`). */
+    if (strncmp(p, "use workspace", 13) == 0 &&
+        (p[13] == '\0' || p[13] == ' ' || p[13] == '\t')) {
+      mode = USE_WORKSPACE;
+      break;
+    }
+    mode = useLineMode(p);
+    if (mode != USE_NONE) break;
+  }
+  fclose(fp);
+  return mode;
+}

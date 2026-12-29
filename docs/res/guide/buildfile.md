@@ -1,8 +1,8 @@
-# Buildfile
+# Satriafile
 
-satria uses a declarative `Buildfile` with `key = value` assignments and `use` declarations.
+satria uses a declarative `Satriafile` with `key = value` assignments and `use` declarations.
 
-A representative Buildfile is:
+A representative Satriafile is:
 
 ```text
 use project
@@ -30,13 +30,13 @@ o.compileCommands = auto
 ## Minimal form: standard projects
 
 For a standard layout — `src/` for sources, optionally `include/` for
-public headers — the whole Buildfile can be a single line:
+public headers — the whole Satriafile can be a single line:
 
 ```text
 use project
 ```
 
-The representative Buildfile above stays valid, but nothing in it is
+The representative Satriafile above stays valid, but nothing in it is
 required: defaults fill only the fields you leave out, and every explicit
 declaration wins over the convention. Non-standard layouts therefore stay
 free to declare `sources`, `headers`, and output names explicitly.
@@ -86,7 +86,7 @@ reported instead of silently ignored.
 
 ### `use workspace`
 
-In a `WsBuildfile`, `use workspace` selects workspace mode. An optional
+In a `Satriafile`, `use workspace` selects workspace mode. An optional
 trailing language sets the default for every member project:
 
 ```text
@@ -268,7 +268,7 @@ its stdout/stderr redirected to `.satria/background.log`:
 background = true
 ```
 
-In `WsBuildfile` it is written as a global line (applies to `satria -w`):
+In `Satriafile` it is written as a global line (applies to `satria -w`):
 
 ```text
 use workspace

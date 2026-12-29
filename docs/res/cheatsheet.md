@@ -13,7 +13,7 @@ satria
 satria -f FILE
 ```
 
-`-f` memakai Buildfile alternatif.
+`-f` memakai Satriafile alternatif.
 
 ### Init
 
@@ -25,11 +25,11 @@ satria init -p --no-run
 satria init -w
 ```
 
-- `init` → Buildfile project minimal.
+- `init` → Satriafile project minimal.
 - `init -p` → interactive scaffold; di terminal langsung build+run.
 - `init -p --here` → scaffold single-project di direktori saat ini.
 - `init -p --no-run` → scaffold tanpa build+run otomatis.
-- `init -w` → `WsBuildfile` workspace.
+- `init -w` → `Satriafile` workspace.
 
 `init -p` tidak pernah overwrite: jika target sudah ada, proses dibatalkan sebelum menulis. Ringkasan jawaban dikonfirmasi sebelum file dibuat.
 
@@ -48,8 +48,8 @@ selain itu jumlah core CPU. `-j1` memaksa serial. Berlaku juga untuk ad-hoc.
 ### Dev mode (skip release)
 
 ```bash
-satria --dev        # Buildfile: pack.* diabaikan run ini
-satria -w --dev     # WsBuildfile: fase release dilewati
+satria --dev        # Satriafile: pack.* diabaikan run ini
+satria -w --dev     # Satriafile: fase release dilewati
 ```
 
 Build pengembangan: compile + link saja, tanpa tarball/deb/checksum.
@@ -66,7 +66,7 @@ satria src/a.c src/b.c -o build -b bin/app # multi-sumber: -o = dir object
 satria src/x.c -F quick.conf               # config ringan: flags/headers/o.*
 ```
 
-Tanpa Buildfile dan tanpa state `.satria` — seperti gcc yang Anda ketik
+Tanpa Satriafile dan tanpa state `.satria` — seperti gcc yang Anda ketik
 sendiri. Flag compiler (`-O2`, `-I`) hanya lewat config `-F`. `-jN` berlaku;
 link selalu sekali di akhir. Detail: `satria help adhoc`.
 
@@ -122,7 +122,7 @@ satria -w release -- name=rupa
 satria -w release -- name=rupamod target=deb
 ```
 
-`name=` wajib dan project harus ada. `target=` dapat berupa `tar` atau `deb` dan hanya berlaku untuk run tersebut. Proyek tunggal memakai `satria release` (tanpa `-w`) dengan blok `release.*` di `Buildfile`.
+`name=` wajib dan project harus ada. `target=` dapat berupa `tar` atau `deb` dan hanya berlaku untuk run tersebut. Proyek tunggal memakai `satria release` (tanpa `-w`) dengan blok `release.*` di `Satriafile`.
 
 ### Unit test
 
@@ -138,12 +138,12 @@ Runner native dan berjalan di POSIX maupun Windows/MSVC; tes yang butuh POSIX me
 ### Ninja conversion
 
 ```bash
-satria -xf build.ninja      # konversi untuk run ini saja (Buildfile tidak ditulis)
-satria -xcf Makefile        # konversi lalu simpan sebagai Buildfile
+satria -xf build.ninja      # konversi untuk run ini saja (Satriafile tidak ditulis)
+satria -xcf Makefile        # konversi lalu simpan sebagai Satriafile
 ```
 
 `-xf` juga menerima Makefile (`-xf make`/path). `-xcf` meminta konfirmasi bila
-`Buildfile` sudah ada. Rincian: `docs/reference/satria-ninja-import.md`.
+`Satriafile` sudah ada. Rincian: `docs/reference/satria-ninja-import.md`.
 
 ### Profile
 
@@ -162,7 +162,7 @@ satria profile binary=. jobs=4 --report profile.md
 
 ### Background build & watch
 
-Aktifkan di `Buildfile` (atau baris global di `WsBuildfile`):
+Aktifkan di `Satriafile` (atau baris global di `Satriafile`):
 
 ```text
 background = true
@@ -193,7 +193,7 @@ satria -w watch [--full]   # sama untuk workspace
 
 ---
 
-# 2. Project Buildfile
+# 2. Project Satriafile
 
 Minimal project standar:
 
@@ -205,7 +205,7 @@ Layout standar:
 
 ```text
 project/
-├── Buildfile
+├── Satriafile
 ├── include/       # opsional
 └── src/
 ```
@@ -409,7 +409,7 @@ use workspace
 projects = app, tool
 ```
 
-Project standar tidak membutuhkan Buildfile sendiri. satria mensintesis konfigurasi project dari `WsBuildfile`.
+Project standar tidak membutuhkan Satriafile sendiri. satria mensintesis konfigurasi project dari `Satriafile`.
 
 Bahasa workspace — C dan C++ dapat dicampur dalam satu workspace:
 
@@ -536,7 +536,7 @@ ruka.library.linux = rupa
 rupalib.library.linux = ruka
 ```
 
-Dalam bentuk alias yang umum pada Buildfile workspace:
+Dalam bentuk alias yang umum pada Satriafile workspace:
 
 ```text
 rukaout ...
@@ -769,7 +769,7 @@ Struktur:
 
 ```text
 myapp/
-├── Buildfile
+├── Satriafile
 ├── src/
 │   └── main.c
 └── include/
@@ -902,4 +902,4 @@ SATRIA_CMD          path cmd.txt untuk bantuan CLI
 ---
 
 **Version:** satria v1.1.5
-**Purpose:** quick reference, bukan spesifikasi lengkap Buildfile.
+**Purpose:** quick reference, bukan spesifikasi lengkap Satriafile.

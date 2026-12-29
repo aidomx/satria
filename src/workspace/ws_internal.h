@@ -7,6 +7,7 @@
 #define SATRIA_WORKSPACE_INTERNAL_H
 
 #include "../uses/workspace.h"
+#include "../uses/use.h"
 
 #include <stdio.h>
 #include <stdarg.h>

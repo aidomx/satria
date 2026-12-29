@@ -15,6 +15,7 @@
  */
 
 #include "bootstrap.h"
+#include "uses/workspace.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,7 +31,7 @@
 /* -xf TIDAK pernah menulis Buildfile: konversi masuk file sementara ini
    (dihapus setelah command selesai), sehingga Buildfile project tak mungkin
    tertimpa oleh hasil konversi. */
-#define XF_TMP "Buildfile.xf.tmp"
+#define XF_TMP "Satriafile.xf.tmp"
 
 /* Kapasitas gabungan pasangan selektor release setelah `--`. */
 #define WS_SEL_MAX 1024
@@ -108,7 +109,7 @@ static bool bootstrapAddSource(Bootstrap *bs, const char *tok) {
 int bootstrapParse(int argc, const char *argv[], Bootstrap *bs) {
   memset(bs, 0, sizeof(*bs));
   bs->cmd = CMD_NONE;
-  bs->buildfile = "Buildfile";
+  bs->buildfile = SATRIA_FILENAME;
   bs->jobs = 0; /* 0 = otomatis: jumlah core CPU (ditetapkan di bawah) */
   bs->conv_keep = false;
   bs->ws_sel_argv = NULL; /* diisi saat `--` ditemukan */
@@ -567,7 +568,7 @@ int bootstrapApply(Bootstrap *bs) {
      -xcf : menulis Buildfile, tapi konfirmasi dulu bila sudah ada. */
   if (bs->conv_file) {
     char err[256];
-    const char *dst = bs->conv_keep ? "Buildfile" : XF_TMP;
+    const char *dst = bs->conv_keep ? SATRIA_FILENAME : XF_TMP;
     const char *src = bs->conv_abs;
     if (bs->conv_make) {
       /* design/convert.md Resolusi Argumen: "make" -> cari Makefile,

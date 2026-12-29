@@ -5,6 +5,7 @@
    berperilaku sama di POSIX maupun Windows. */
 
 #include "dsl.h"
+#include "../uses/workspace.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -837,12 +838,24 @@ static bool selDir(DslCtx *c, const char *proj, char *out, size_t n) {
   return true;
 }
 
-/* Baris WsBuildfile: `<key><spasi>= / as<spasi><nilai>` (spasi di nilai dibuang). */
+/* Baca file konfigurasi workspace di work dir: Satriafile dulu, lalu nama
+   lama (fixture/kompatibilitas). NULL bila tidak ada. */
+static char *dslReadWsConfig(DslCtx *c) {
+  static const char *names[] = {SATRIA_FILENAME, WORKSPACE_FILENAME_LEGACY_WS,
+                                WORKSPACE_FILENAME_LEGACY_OLD, WORKSPACE_FILENAME_LEGACY_OLDER};
+  for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+    char path[SATRIA_MAX_PATH + 32];
+    snprintf(path, sizeof(path), "%s/%s", c->work, names[i]);
+    char *txt = dslReadFile(path, NULL);
+    if (txt) return txt;
+  }
+  return NULL;
+}
+
+/* Baris Satriafile: `<key><spasi> = / as<spasi><nilai>` (spasi di nilai dibuang). */
 static bool buildfileValue(DslCtx *c, const char *key, const char *sep, char *out,
                            size_t n) {
-  char path[SATRIA_MAX_PATH + 32];
-  snprintf(path, sizeof(path), "%s/WsBuildfile", c->work);
-  char *txt = dslReadFile(path, NULL);
+  char *txt = dslReadWsConfig(c);
   if (!txt) return false;
   bool hit = false;
   size_t klen = strlen(key);
@@ -888,9 +901,7 @@ static bool selBinary(DslCtx *c, const char *proj, char *out, size_t n) {
 }
 
 static bool selArchive(DslCtx *c, const char *proj, char *out, size_t n) {
-  char path[SATRIA_MAX_PATH + 32];
-  snprintf(path, sizeof(path), "%s/WsBuildfile", c->work);
-  char *txt = dslReadFile(path, NULL);
+  char *txt = dslReadWsConfig(c);
   if (!txt) return false;
   char key[512], alias[256] = "", file[256] = "";
   /* <p>.embedded.<x> as <alias> → <alias>.file */

@@ -51,7 +51,7 @@ typedef struct {
   Command cmd;
 
   // Opsi Global
-  const char *buildfile; // Default: "Buildfile"
+  const char *buildfile; // Default: "Satriafile" (atau nama lama via discovery)
   bool have_f;           // -f diberikan eksplisit (cmdInitWorkspace pakai ini)
   const char *cmd_token; // token command asli (untuk pesan error); NULL bila build polos
   const char *help_topic; // satria help <topic>: nama section di src/cmd.txt

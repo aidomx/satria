@@ -3,7 +3,7 @@
 **A simple builder for you.**
 
 satria is a declarative build tool for C (and C++) projects. A project is
-described by a `Buildfile`; satria handles compilation, dependency tracking,
+described by a `Satriafile`; satria handles compilation, dependency tracking,
 incremental builds, libraries, workspaces, embedded assets, compile commands,
 and packaging — with no cmake/make layer of your own.
 
@@ -15,7 +15,7 @@ cd hello && satria init && satria   # produces bin/hello
 
 ## Highlights
 
-- **Workspace builds** — one `WsBuildfile` builds every member project in
+- **Workspace builds** — one `Satriafile` builds every member project in
   dependency order; `satria -w` (workspace), `satria -w NAME` (one project
   plus its closure), `satria -w release` (centralized `dist/`).
 - **Releases** — tarball plus optional `.deb` (built without dpkg-deb),
@@ -30,7 +30,7 @@ cd hello && satria init && satria   # produces bin/hello
   builds stop at the gate: 0 compiled, 0 linked, still correct.
 - **Ad-hoc compile** — `satria src/x.c -o build/x.o -b bin/x` (or `-F
   quick.conf`) behaves like the gcc command you would have typed yourself:
-  no Buildfile, no `.satria` state.
+  no Satriafile, no `.satria` state.
 - **`satria test`** — runs the unit-test suite for a fixture (`satria test
   miniws`, `-s <name>`, `-j N`, `-w` to watch); tests are written in the
   `.test` DSL, not shell.
@@ -38,7 +38,7 @@ cd hello && satria init && satria   # produces bin/hello
 ## Start here
 
 - [Getting Started](guide/getting-started)
-- [Buildfile](guide/buildfile)
+- [Satriafile](guide/buildfile)
 - [CLI Reference](reference/cli)
 - [Cheatsheet](cheatsheet)
 

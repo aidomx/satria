@@ -1,0 +1,98 @@
+# Satriafile adalah nama default: `use project` = satu project,
+# `use workspace` = workspace (terdeteksi otomatis tanpa -w).
+@suite project
+@requires cold posix
+@purpose "Satriafile default + deteksi mode dari baris use"
+
+# 1. init single menulis Satriafile berisi `use project`.
+work.new satriafile_init
+run.cmd init as init
+@response init
+  rc.ok
+  file.exists Satriafile
+  file.absent Buildfile
+  file.contains Satriafile use.project
+@end
+
+# 2. Build single-project dari Satriafile tanpa -f dan tanpa warning.
+file.write src/main.c <<T
+#include <stdio.h>
+int main(void) { printf("single\n"); return 0; }
+T
+run.build as build
+@response build
+  rc.ok
+  out.not-contains "deprecated"
+@end
+run.exec bin/satriafile_init as run
+@response run
+  rc.ok
+  out.contains single
+@end
+
+# 3. init -w menulis Satriafile berisi `use workspace`.
+work.new satriafile_ws_init
+run.cmd init -w as initw
+@response initw
+  rc.ok
+  file.exists Satriafile
+  file.absent WsBuildfile
+  file.contains Satriafile use.workspace
+@end
+
+# 4. `use workspace` di Satriafile terdeteksi otomatis tanpa -w.
+work.new satriafile_ws
+file.write Satriafile <<T
+use workspace c
+projects = app
+T
+file.write app/src/main.c <<T
+#include <stdio.h>
+int main(void) { printf("auto\n"); return 0; }
+T
+run.cmd -j2 build as autows
+@response autows
+  rc.ok
+  out.contains "app"
+  out.not-contains "deprecated"
+@end
+run.exec bin/app as runws
+@response runws
+  rc.ok
+  out.contains auto
+@end
+run.cmd -j2 -w clean as cleanws
+@response cleanws
+  rc.ok
+@end
+@assert glob(bin/*) == 0
+
+# 5. `use project` di Satriafile tetap mode project.
+work.new satriafile_proj
+file.write Satriafile <<T
+use project
+T
+file.write src/main.c <<T
+int main(void) { return 0; }
+T
+run.build as projbuild
+@response projbuild
+  rc.ok
+  out.not-contains "deprecated"
+@end
+
+# 6. Nama lama `Buildfile` masih dibaca + peringatan deprecasi.
+work.new satriafile_legacy_buildfile
+file.write Buildfile <<T
+use project
+T
+file.write src/main.c <<T
+int main(void) { return 0; }
+T
+run.build as legacybuild
+@response legacybuild
+  rc.ok
+  out.contains "Buildfile"
+  out.contains "deprecated"
+  out.contains "Satriafile"
+@end

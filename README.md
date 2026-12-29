@@ -5,11 +5,11 @@
 # satria
 **A simple builder for you.**
 
-`satria` is a simple build tool for C and C++ projects, driven by a declarative `Buildfile`. No Makefile or CMake project is required — define the project once and let satria handle compilation, dependencies, libraries, workspace projects, embedded assets, packaging, and releases.
+`satria` is a simple build tool for C and C++ projects, driven by a declarative `Satriafile`. No Makefile or CMake project is required — define the project once and let satria handle compilation, dependencies, libraries, workspace projects, embedded assets, packaging, and releases.
 
 Cross-platform: Linux, macOS, and Windows (MSVC + MinGW).
 
-Full documentation lives in [satria docs](https://aidomx.github.io/satria/): guides ([getting started](https://aidomx.github.io/satria/guide/getting-started), [Buildfile](https://aidomx.github.io/satria/guide/buildfile), [workspace](https://aidomx.github.io/satria/guide/workspace), [releases](https://aidomx.github.io/satria/guide/releases), [packaging](https://aidomx.github.io/satria/guide/packaging), [profiling](https://aidomx.github.io/satria/guide/profile)) and references ([CLI](https://aidomx.github.io/satria/reference/cli), [Buildfile fields](https://aidomx.github.io/satria/reference/buildfile-fields)).
+Full documentation lives in [satria docs](https://aidomx.github.io/satria/): guides ([getting started](https://aidomx.github.io/satria/guide/getting-started), [Satriafile](https://aidomx.github.io/satria/guide/buildfile), [workspace](https://aidomx.github.io/satria/guide/workspace), [releases](https://aidomx.github.io/satria/guide/releases), [packaging](https://aidomx.github.io/satria/guide/packaging), [profiling](https://aidomx.github.io/satria/guide/profile)) and references ([CLI](https://aidomx.github.io/satria/reference/cli), [Satriafile fields](https://aidomx.github.io/satria/reference/buildfile-fields)).
 
 ## Installation
 
@@ -34,10 +34,10 @@ The resulting binary is `build\bin\satria.exe`.
 
 ## Usage
 ```bash
-satria            # build project from Buildfile
-satria -f FILE    # use a different Buildfile
-satria init       # create a new Buildfile
-satria init -w    # create a new WsBuildfile
+satria            # build project from Satriafile
+satria -f FILE    # use a different Satriafile
+satria init       # create a new Satriafile
+satria init -w    # create a new Satriafile
 satria -w         # build all projects in the workspace
 satria -w NAME    # build project NAME and its dependencies
 satria -w release -- name=NAME    # release a single project via CLI
@@ -48,9 +48,9 @@ satria profile binary=DIR [jobs=N] [--report FILE]
 satria version    # display satria version
 satria help       # display help
 ```
-Without arguments, `satria` looks for a `Buildfile`. At the workspace root, `WsBuildfile` can be used to manage multiple projects (`Buildfile.ws` is still read, with a deprecation warning — rename it to `WsBuildfile`).
+Without arguments, `satria` looks for a `Satriafile`. The mode is declared inside the file: `use project` for a single project, `use workspace` for a multi-project workspace — no `-w` needed. The old names `Buildfile` and `WsBuildfile` (plus `Buildfile.ws` and `Buildfile.workspace`) are still read with a deprecation warning; rename them to `Satriafile`.
 
-## Buildfile
+## Satriafile
 For a standard project — a `src/` folder (and an optional `include/` folder) — a single line is enough; the rest follows satria conventions:
 ```text
 use project
@@ -71,10 +71,10 @@ o.binaryDir = bin
 o.buildDir = build
 o.compileCommands = auto
 ```
-The old Buildfile format is still supported. The complete list of fields and defaults is available at [reference/buildfile-fields](https://aidomx.github.io/satria/reference/buildfile-fields).
+Legacy config names (`Buildfile`, `WsBuildfile`, `Buildfile.ws`, `Buildfile.workspace`) are still read with a deprecation warning. The complete list of fields and defaults is available at [reference/buildfile-fields](https://aidomx.github.io/satria/reference/buildfile-fields).
 
 ## Multi-project Workspace
-`WsBuildfile` manages multiple projects at once. A minimal workspace just lists the projects — each project follows the standard convention (a `<name>/` folder containing `src/`), without needing its own Buildfile:
+A `Satriafile` that starts with `use workspace` manages multiple projects at once. A minimal workspace just lists the projects — each project follows the standard convention (a `<name>/` folder containing `src/`), without needing its own Satriafile:
 ```text
 use workspace
 projects = rupamod, rupa, ruka
@@ -110,7 +110,7 @@ release.target = deb
 satria -w                          # build + release all -> dist/release/
 satria -w release -- name=rupa     # release a single project via CLI
 ```
-Releases can be fully triggered from the CLI without declaration in `WsBuildfile`. Details in [guide/releases](https://aidomx.github.io/satria/guide/releases).
+Releases can be fully triggered from the CLI without declaration in `Satriafile`. Details in [guide/releases](https://aidomx.github.io/satria/guide/releases).
 
 ## Other Features
 - **Incremental build** — two-layer header tracking (mtime + content hash), dependency/fingerprint cache; see [guide/incremental](https://aidomx.github.io/satria/guide/incremental).

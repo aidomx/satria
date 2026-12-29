@@ -1,11 +1,11 @@
-# Buildfile Field Reference
+# Satriafile Field Reference
 
-Reference for the Buildfile keys that satria v1.1.5 actually accepts.
+Reference for the Satriafile keys that satria v1.1.5 actually accepts.
 Keys are written as `section.subkey = value`. A few keys have per-platform
 variants (`library.<platform>`, `flags.<platform>`) and workspace-only forms
 (`<project>.<key>`); those are noted in place.
 
-For concepts and layout, see the [Buildfile guide](../guide/buildfile.md) and
+For concepts and layout, see the [Satriafile guide](../guide/buildfile.md) and
 the [workspace guide](../guide/workspace.md).
 
 Path values accept the placeholder `{user}`. `/home/{user}` expands to the
@@ -20,7 +20,7 @@ For example, `/home/{user}/.rupa` becomes `/home/<user>/.rupa` on Linux and
 |---|---|
 | `use project` | Single-project mode. |
 | `use project c`, `cpp`, `c++` | Language for the project (see below). Without an argument the language is detected from the sources. |
-| `use workspace` | Workspace mode (requires a `WsBuildfile` at the workspace root). |
+| `use workspace` | Workspace mode (requires a `Satriafile` at the workspace root). |
 | `use workspace c`, `cpp`, `c++`, `hybrid` | Default language for every member project. `hybrid` (the default, and the behaviour of a bare `use workspace`) detects each project separately. |
 | `<project>.lang` | Workspace only. Overrides the workspace language for one project (`c`, `cpp`, `c++`, `hybrid`). |
 | `name as alias` | Declares an alias. `clean as c`, then `c.build = false`. |

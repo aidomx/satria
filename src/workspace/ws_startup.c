@@ -64,7 +64,10 @@ bool wsModelLoad(const char *wsDir, WsModel *m, const char **wsNameOut,
                         bool cacheWrite, bool spawnPending) {
   const char *wsName = workspaceFileName();
   if (!wsName) {
-    fprintf(stderr, "satria: %s not found\n", WORKSPACE_FILENAME);
+    if (fsFileExists(SATRIA_FILENAME))
+      fprintf(stderr, "satria: %s tidak memiliki baris 'use workspace'\n", SATRIA_FILENAME);
+    else
+      fprintf(stderr, "satria: %s not found\n", SATRIA_FILENAME);
     return false;
   }
   if (wsNameOut) *wsNameOut = wsName;

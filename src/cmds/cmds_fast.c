@@ -22,6 +22,7 @@
 #include "../background.h"
 #include "../cache/cache_store.h"
 #include "../commands.h"
+#include "../uses/workspace.h"
 #include "../compdb.h"
 #include "../deps.h"
 #include "../compile.h"
@@ -547,7 +548,7 @@ void cmdsFastStateSave(const Config *c, const List *srcs, const char *target,
   }
   char cwd[SATRIA_MAX_PATH];
   if (!fsGetCwd(cwd, sizeof(cwd))) SAVE_BAIL("fsGetCwd gagal");
-  const char *bf = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *bf = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   int64_t bfm = fsMTimeNs(bf);
   long long bfs = fsFileSize(bf);
   /* Fase library proyek tanpa library tidak punya target: simpan "-" —

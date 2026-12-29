@@ -6,15 +6,15 @@
 satria
 ```
 
-Build the current project from `Buildfile`.
+Build the current project from `Satriafile`.
 
-## Alternate Buildfile
+## Alternate Satriafile
 
 ```bash
 satria -f FILE
 ```
 
-Use another Buildfile.
+Use another Satriafile.
 
 ## Initialize project
 
@@ -22,7 +22,7 @@ Use another Buildfile.
 satria init
 ```
 
-Create a project Buildfile — for a standard project this is just `use project`.
+Create a project Satriafile — for a standard project this is just `use project`.
 
 ## Interactive init
 
@@ -50,20 +50,20 @@ keeps its project folders):
 | `Workspace projects?` (workspace only) | `app,tool` |
 | `depends_on?` (workspace only) | none — format `<project> depends <project>` |
 
-Non-default answers are written explicitly into the Buildfile (`std = ...`,
+Non-default answers are written explicitly into the Satriafile (`std = ...`,
 `compiler = ...`, `flags = ...`); everything else stays convention-based.
 The scaffold builds and runs out of the box:
 
 ```text
 <name>/
-├── Buildfile        # single-project only; workspace projects need none
+├── Satriafile        # single-project only; workspace projects need none
 ├── include/<name>.h # when include/ is requested
 └── src/main.c       # src/main.cpp when language = cpp
 ```
 
-A workspace scaffold writes `WsBuildfile` (`projects = ...`, optional
+A workspace scaffold writes `Satriafile` (`projects = ...`, optional
 `<p>.depends_on = <p>` lines) plus a `src/main.c` per member — no per-project
-Buildfiles; satria synthesizes them. After a workspace build, the run step
+Satriafiles; satria synthesizes them. After a workspace build, the run step
 offers the primary project or another member by number. `init -p` never
 overwrites: if any target file already exists, it aborts before writing
 anything. Ctrl+C or EOF on a question cancels the scaffold.
@@ -74,7 +74,7 @@ anything. Ctrl+C or EOF on a question cancels the scaffold.
 satria init -w
 ```
 
-Create a workspace Buildfile.
+Create a workspace Satriafile with `use workspace`.
 
 ## Workspace build
 
@@ -109,7 +109,7 @@ compile + link only. In a workspace this skips the release pass (the
 build report shows `* Release : skipped (--dev)`); in a single project
 `pack.*` is treated as absent (pure packaging projects still build their
 embedded archives, since other projects depend on them). Useful to
-measure compile+link cost while iterating. Per-run only: no Buildfile or
+measure compile+link cost while iterating. Per-run only: no Satriafile or
 state mutation. Rejected combinations: `-w release --dev` and `--dev`
 together with a `--` selector.
 
@@ -121,7 +121,7 @@ satria -w release -- key=value[,key=value...]
 ```
 
 Build the workspace and package ONE release artifact into the workspace
-`dist/` (when a `release.*` section exists in `WsBuildfile`). With `--`,
+`dist/` (when a `release.*` section exists in `Satriafile`). With `--`,
 each `key=value` pair overrides a release setting for this run (`name`,
 `version`, `format`, `target` — accepted as a legacy alias of `format`).
 See [Releases](../guide/releases.md).
@@ -169,8 +169,8 @@ satria watch --full
 satria -w watch [--full]
 ```
 
-With `background = true` in `Buildfile` (or as a workspace-global line in
-`WsBuildfile`), a build starts detached and returns immediately; output goes
+With `background = true` in `Satriafile` (or as a workspace-global line in
+`Satriafile`), a build starts detached and returns immediately; output goes
 to `.satria/background.log`. `satria watch` replays progress, the summary and
 the final status, then exits; `--full` streams the log live. The watcher never
 starts a build of its own.
@@ -188,10 +188,10 @@ Write/refresh `compile_commands.json` without building. See
 
 ```bash
 satria -xf build.ninja     # convert for this run only
-satria -xcf Makefile       # convert and save as Buildfile
+satria -xcf Makefile       # convert and save as Satriafile
 ```
 
-See [Ninja Buildfile Import](satria-ninja-import.md).
+See [Ninja Satriafile Import](satria-ninja-import.md).
 
 ## Jobs
 
@@ -216,7 +216,7 @@ satria src/a.c src/b.c -o build -b bin/app
 satria src/x.c -F quick.conf
 ```
 
-Compile without a Buildfile lifecycle: no project config, no `.satria`
+Compile without a Satriafile lifecycle: no project config, no `.satria`
 state, behaves like the gcc command you would have typed yourself.
 
 - `-o <path>`: object path (one source) or object directory (multi-source —
@@ -262,7 +262,7 @@ satria profile <context> [options]
 ```
 
 Measure the cost of satria operations without performing a normal build. Does
-not touch build state (`.satria/`, `Buildfile`, artifacts); temporary data is
+not touch build state (`.satria/`, `Satriafile`, artifacts); temporary data is
 isolated and removed afterwards. All arguments after `profile` belong to the
 context — global satria options are not parsed there.
 
@@ -331,4 +331,4 @@ and safe to remove.
 
 ## Ninja conversion
 
-The tree also contains Ninja Buildfile conversion support. The exact conversion flags are implementation-specific; `satria -h` is authoritative for the installed binary.
+The tree also contains Ninja Satriafile conversion support. The exact conversion flags are implementation-specific; `satria -h` is authoritative for the installed binary.

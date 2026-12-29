@@ -5,27 +5,35 @@
 #include <stddef.h>
 
 /*
- * workspace — mode multi-proyek (use workspace / WsBuildfile).
+ * workspace — mode multi-proyek (use workspace di Satriafile).
  *
  * Implementasi dipisah dari use.c supaya use.c tetap satu titik dispatcher
  * kecil; semua logika daftar proyek, topo sort depends_on, dan sintesis
  * Buildfile ada di workspace.c.
  */
 
-/* Nama file workspace di root workspace. Sengaja tanpa ekstensi: akhiran `.ws`
-   bertabrakan dengan Witcher Script dan membuat editor/alat lain salah paham. */
-#define WORKSPACE_FILENAME "WsBuildfile"
+/* Nama file konfigurasi satria (project maupun workspace). Mode ditentukan
+   oleh baris `use project` atau `use workspace` di dalam file, bukan oleh
+   nama file. Nama `Buildfile` milik Ruby, jadi tidak dipakai lagi. */
+#define SATRIA_FILENAME "Satriafile"
+
+/* Alias lama: nama default untuk file workspace. Kini sama dengan
+   SATRIA_FILENAME. */
+#define WORKSPACE_FILENAME SATRIA_FILENAME
 
 /* Batas model workspace (dipakai workspace.c & profile workspace=). */
 #define WS_MAX_PROJECTS 16
 #define WS_MAX_RELEASES 8
 
-/* Nama lama — masih diterima saat WsBuildfile tidak ada, supaya workspace
-   lama tetap jalan tanpa rename (run memperingatkan agar segera rename).
-   `Buildfile.ws` adalah nama utama sampai v0.6.0; `Buildfile.workspace`
-   nama sebelum 3 Okt 2026. Keduanya akan dihapus setelah masa transisi. */
-#define WORKSPACE_FILENAME_DEPRECATED "Buildfile.ws"
-#define WORKSPACE_FILENAME_LEGACY "Buildfile.workspace"
+/* Nama lama — masih dibaca dengan peringatan deprecasi agar proyek lama tetap
+   jalan tanpa rename. Semuanya akan dihapus setelah masa transisi. */
+#define WORKSPACE_FILENAME_LEGACY_WS "WsBuildfile"
+#define WORKSPACE_FILENAME_LEGACY_OLD "Buildfile.ws"
+#define WORKSPACE_FILENAME_LEGACY_OLDER "Buildfile.workspace"
+
+/* Nama lama file project single (nama resmi Ruby). */
+#define PROJECT_FILENAME SATRIA_FILENAME
+#define PROJECT_FILENAME_LEGACY "Buildfile"
 
 /* Folder tempat Buildfile hasil sintesis disimpan (stabil, di root
    workspace) agar cache config & fast path tidak miss tiap run. */
@@ -64,8 +72,17 @@ int workspaceRun(const char *cmd, int jobs, const char *only, const char *releas
 int workspaceEnumerate(const char *wsDir, int *count, const char **projectNames,
                        int maxProjects);
 
-/* true bila WsBuildfile (atau nama lama) ada di cwd. */
+/* true bila file workspace (Satriafile dengan `use workspace`, atau nama
+   lama WsBuildfile/Buildfile.ws/Buildfile.workspace) ada di cwd. */
 bool workspaceFileExists(void);
+
+/* Nama file project/workspace yang harus dipakai di cwd (tanpa -f):
+   Satriafile diutamakan (mode dari baris `use`), lalu nama lama. NULL bila
+   tidak ada kandidat. projectConfigFileName memperingatkan saat memakai
+   `Buildfile` lama; workspaceConfigFileName diam (peringatan dicetak
+   workspaceFileName saat workspace benar-benar dimuat). */
+const char *projectConfigFileName(void);
+const char *workspaceConfigFileName(void);
 
 /* true bila pilot router-centric (SATRIA_PLAN, default aktif) aktif. Dipakai jalur
    single-project agar memakai transaksi stage cache yang sama dengan

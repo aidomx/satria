@@ -2,8 +2,8 @@
 
 `satria profile <context>` measures the real cost of satria's operations without
 performing a normal build. It is a diagnostic tool, not an alternative build
-mode: it does not require Buildfile overrides, does not touch fast-state caches,
-fingerprints, `Buildfile`, or build artifacts, and cleans up its temporary data
+mode: it does not require Satriafile overrides, does not touch fast-state caches,
+fingerprints, `Satriafile`, or build artifacts, and cleans up its temporary data
 afterwards — so profiling never changes the result of your next incremental build.
 
 For the full design rationale see [design/profile.md](../../design/profile.md).
@@ -30,7 +30,7 @@ Available contexts:
 
 ## Archive
 
-Archive profiling works directly on any directory — no Buildfile changes
+Archive profiling works directly on any directory — no Satriafile changes
 needed. This makes it easy to compare compression backends on the same input:
 
 ```bash
@@ -74,7 +74,7 @@ satria profile library=rupamod with=static,shared
 
 Collects the project's `.o` files and measures `ar rcs` (static) and/or
 `cc -shared` (shared). The target needs existing build output for the
-`static` backend; the `shared` backend needs a Buildfile in the target so the
+`static` backend; the `shared` backend needs a Satriafile in the target so the
 C++ toolchain decision (`-lstdc++`) can be made.
 
 ## Binary
@@ -93,7 +93,7 @@ untouched. Embedded projects and `output.binary = false` are rejected.
 
 `binary=` measures **cold** build cost: objects are never reused, every
 source compiles fresh in the sandbox. It works both with and without a
-Buildfile — for pure-convention projects (`src/` folder, no Buildfile) the
+Satriafile — for pure-convention projects (`src/` folder, no Satriafile) the
 standard conventions apply.
 
 ## Project
@@ -118,7 +118,7 @@ project's real `.satria/` is untouched.
 satria profile workspace=.
 ```
 
-Measures the workspace *model* cost — parsing `WsBuildfile`, dependency
+Measures the workspace *model* cost — parsing `Satriafile`, dependency
 ordering (topological sort of `depends_on`), and validation of every
 member (each `<name>/` project directory exists). Projects are enumerated
 and validated but **not built**: building member projects writes state at

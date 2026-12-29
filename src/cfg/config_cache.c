@@ -7,6 +7,7 @@
  * biner: magic, version, mtime ns, size, lalu seluruh field Config.
  */
 #include "config_cache.h"
+#include "../uses/workspace.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -258,10 +259,13 @@ void cfgCachePathFor(const char *path, char *out, size_t n) {
 #endif
   const char *base = slash ? slash + 1 : path;
 
-  /* Nama cache per-file konfigurasi: "Buildfile" memakai nama lama
-     (kompatibel dengan cache yang sudah ada), selain itu <basename>.cache
-     agar `satria -f lain` tidak berbagi cache dengan default. */
-  const char *cacheName = strcmp(base, "Buildfile") == 0 ? CONFIG_CACHE_FILE : NULL;
+  /* Nama cache per-file konfigurasi: nama default (Satriafile dan nama lama
+     Buildfile) memakai CONFIG_CACHE_FILE yang sama, selain itu
+     <basename>.cache agar `satria -f lain` tidak berbagi cache default. */
+  const char *cacheName =
+      (strcmp(base, SATRIA_FILENAME) == 0 || strcmp(base, PROJECT_FILENAME_LEGACY) == 0)
+          ? CONFIG_CACHE_FILE
+          : NULL;
   char nameBuf[64];
   if (!cacheName) {
     snprintf(nameBuf, sizeof(nameBuf), "%s.cache", base);

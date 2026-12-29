@@ -1,19 +1,20 @@
 # Workspace
 
-A workspace groups multiple satria projects under one top-level Buildfile.
+A workspace groups multiple satria projects under one top-level Satriafile.
 
 ## Filename
 
-The workspace file is called **`WsBuildfile`** (no extension — `.ws` belongs
-to Witcher Script, which confused editors and tools). `satria init -w` writes
-that name.
+The configuration file is called **`Satriafile`**. The mode is declared
+inside the file with the first `use` line: `use project` for a single project,
+`use workspace` for a workspace. Plain `satria` detects the mode from that
+line — `-w` still works for workspaces. `satria init` and `satria init -w`
+write that name.
 
-`Buildfile.ws` (and the older `Buildfile.workspace`) is still read during the
-transition window, printing a one-time deprecation warning that asks you to
-rename it; both legacy names will be removed once the transition window ends.
-When more than
-one candidate exists, detection order is `WsBuildfile`, `Buildfile.ws`,
-`Buildfile.workspace`.
+Legacy names `WsBuildfile`, `Buildfile` (single-project), `Buildfile.ws`, and
+`Buildfile.workspace` are still read during the transition window, printing a
+one-time deprecation warning that asks you to rename them to `Satriafile`;
+they will be removed once the transition window ends. Detection order is
+`Satriafile`, `WsBuildfile`, `Buildfile.ws`, `Buildfile.workspace`.
 
 ## Initialization
 
@@ -32,9 +33,9 @@ projects = app, tool
 ```
 
 Each project follows the standard project convention (see
-[Buildfile](buildfile.md)): a folder `<name>/` under the workspace root
+[Satriafile](buildfile.md)): a folder `<name>/` under the workspace root
 containing `src/` and optionally `include/`. The projects need no
-Buildfile of their own — satria synthesizes one per project from the
+Satriafile of their own — satria synthesizes one per project from the
 workspace settings, with the binary named after the project. Common
 settings (`flags`, `std`, ...) declared at the workspace level apply to
 every project.
@@ -77,12 +78,12 @@ core.lang = cpp
 - An unknown language value prints a warning and falls back to the workspace
   default.
 - The effective language is part of the configuration hash and fast-state
-  label (`WsBuildfile:<project>:<lang>`), so changing a project between `c`
+  label (`Satriafile:<project>:<lang>`), so changing a project between `c`
   and `cpp` invalidates old cache state and recompiles with the new standard
   and driver.
 
-In a single-project `Buildfile`, the equivalent declaration is
-`use project c|cpp|c++` (see [Buildfile](buildfile.md)).
+In a single-project `Satriafile`, the equivalent declaration is
+`use project c|cpp|c++` (see [Satriafile](buildfile.md)).
 
 ## Root and output locations
 
@@ -150,7 +151,7 @@ cd ../ruka && satria -w clean
 project); a selective `-w <project>` never packages a release. `clean` works
 per project root like build. See [Releases](releases.md).
 
-With `background = true` in `WsBuildfile`, `satria -w` returns to the
+With `background = true` in `Satriafile`, `satria -w` returns to the
 prompt immediately and the build runs detached; watch it with:
 
 ```bash
@@ -159,7 +160,7 @@ satria -w watch --full     # stream .satria/background.log live
 ```
 
 `clean` is blocked while a background build is running. See
-[Buildfile](buildfile.md#background-build) for details.
+[Satriafile](buildfile.md#background-build) for details.
 
 ## Dependencies
 

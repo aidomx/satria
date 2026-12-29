@@ -110,7 +110,9 @@ int wsRunProject(const WsModel *m, const char *name, const char *cmd, int jobs,
   WsLang langEff = wsProjectLang(m, idx);
   const char *langTag = langEff == WS_LANG_C ? "c" : langEff == WS_LANG_CPP ? "cpp" : "hybrid";
   char bfLabel[WS_NAME_LEN + 48];
-  snprintf(bfLabel, sizeof(bfLabel), "%s:%s:%s", WORKSPACE_FILENAME, name, langTag);
+  const char *wsf = workspaceFileName();
+  if (!wsf) wsf = SATRIA_FILENAME;
+  snprintf(bfLabel, sizeof(bfLabel), "%s:%s:%s", wsf, name, langTag);
   int planVerdict = wsPlanFastConsume(name, libOnly);
   bool fastHit = planVerdict == 1;
   if (planVerdict < 0) fastHit = wsFastStateValid(bfLabel, libOnly);

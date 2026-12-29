@@ -6,14 +6,14 @@
 void showHelp(void);
 
 /*
- * buildfilePath: file konfigurasi yang dipakai (default "Buildfile";
+ * buildfilePath: file konfigurasi yang dipakai (default "Satriafile";
  * dirujuk `satria -f <file>`; NULL diterima dan diperlakukan sebagai
- * "Buildfile"). cmdInit menolak menulis jika file itu sudah ada.
+ * "Satriafile"). cmdInit menolak menulis jika file itu sudah ada.
  */
 int cmdInit(const char *buildfilePath);
 
 /*
- * `satria init -w` — tulis template workspace (default "WsBuildfile";
+ * `satria init -w` — tulis template workspace (default "Satriafile";
  * bila -f diberikan, path itulah yang dipakai). Menolak menulis jika
  * file sudah ada, sama seperti cmdInit.
  */
@@ -31,14 +31,14 @@ int cmdInitWorkspace(const char *buildfilePath);
  *
  * Simbol `|` pada prompt berwarna cyan bila stdout terminal; otomatis
  * polos di pipe/CI atau saat NO_COLOR/SATRIA_NO_COLOR/TERM=dumb.
- * Nama menjadi folder scaffold <nama>/: single-project berisi Buildfile +
- * src/ (+ include/ bila diminta); proyek workspace tidak punya Buildfile
- * sendiri (satria mensintesisnya dari WsBuildfile).
+ * Nama menjadi folder scaffold <nama>/: single-project berisi Satriafile +
+ * src/ (+ include/ bila diminta); proyek workspace tidak punya Satriafile
+ * sendiri (satria mensintesisnya dari Satriafile workspace).
  * here = true menaruh single-project langsung di direktori kerja (tanpa
  * folder <nama>/); workspace tetap memakai folder proyek di dalam root ini.
  * noRun = true melewati build+run otomatis setelah scaffold. Tanpa noRun,
  * build+run hanya otomatis bila stdin dan stdout terminal.
- * Jawaban non-default ditulis eksplisit ke Buildfile; sisanya konvensi.
+ * Jawaban non-default ditulis eksplisit ke Satriafile; sisanya konvensi.
  * Pra-cek overwrite: satu saja file target sudah ada => init dibatalkan
  * tanpa menimpa apa pun. Ringkasan + konfirmasi ditanyakan sebelum menulis.
  * EOF di stdin => dibatalkan.

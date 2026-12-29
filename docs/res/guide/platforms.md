@@ -20,7 +20,7 @@ Windows supports MSVC (`cl.exe`) or MinGW (`gcc`) without requiring CMake:
 .\install.ps1 --dev
 ```
 
-The project is designed to keep platform-specific details inside satria rather than requiring users to reproduce platform logic in every Buildfile.
+The project is designed to keep platform-specific details inside satria rather than requiring users to reproduce platform logic in every Satriafile.
 
 Both toolchains are exercised in CI: bootstrap, self-host build (the second run
 must be a no-op), and the CLI smoke checks. `satria test` is not available on

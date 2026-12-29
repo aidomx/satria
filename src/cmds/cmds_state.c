@@ -31,6 +31,7 @@
 #include "../background.h"
 #include "../cache/cache_store.h"
 #include "../commands.h"
+#include "../uses/workspace.h"
 #include "../compdb.h"
 #include "../deps.h"
 #include "../compile.h"
@@ -293,7 +294,7 @@ bool cmdsFastStateValid(const char *buildfilePath, bool libOnly) {
       fastTargetRecorded(s.target) ? memoStampNsSize(s.target, &targetMtime, &targetSize) : true;
   bool targetOk = !fastTargetRecorded(s.target) ||
                   (targetStamp && targetMtime == s.targetMtime && targetSize == s.targetSize);
-  const char *bfName = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *bfName = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   bool cwdOk = fsGetCwd(cwd, sizeof(cwd)) && strcmp(cwd, s.cwd) == 0;
   bool bfNameOk = strcmp(bfName, s.buildfile) == 0;
   bool bfStampOk = buildfileStamp && buildfileMtime == s.buildfileMtime &&

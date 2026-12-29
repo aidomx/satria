@@ -1,11 +1,12 @@
-# Port wsbuildfile_legacy.sh: WsBuildfile nama resmi; Buildfile.ws masih
-# dibaca dengan peringatan deprecasi; init -w tidak menimpa nama lama.
+# Nama workspace sekarang Satriafile (`use workspace`); WsBuildfile,
+# Buildfile.ws, dan Buildfile.workspace masih dibaca dengan peringatan
+# deprecasi; init -w tidak menimpa nama lama.
 @suite workspace
 @fixture miniws
 @requires cold
-@purpose "Nama workspace resmi vs legacy"
+@purpose "Nama workspace resmi (Satriafile) vs legacy"
 
-# 1. Nama lama masih membangun, dengan peringatan deprecasi.
+# 1. Nama lama Buildfile.ws masih membangun, dengan peringatan deprecasi.
 work.new wsbuildfile
 fixture.copy
 file.copy work(WsBuildfile) Buildfile.ws
@@ -14,29 +15,33 @@ run.build as legacy
 @response legacy
   rc.ok
   out.contains "deprecated"
-  out.contains "WsBuildfile"
+  out.contains "Buildfile.ws"
+  out.contains "Satriafile"
 @end
 
-# 2. Dua kandidat: WsBuildfile menang, tanpa peringatan deprecasi.
+# 2. Dua kandidat legacy: WsBuildfile menang, tetap dengan peringatan.
 file.copy work(Buildfile.ws) WsBuildfile
 run.build as both
 @response both
   rc.ok
-  out.not-contains "deprecated"
+  out.contains "deprecated"
+  out.contains "WsBuildfile"
 @end
 
-# 3. init -w menulis WsBuildfile, bukan Buildfile.ws.
+# 3. init -w menulis Satriafile, bukan nama lama.
 work.new wsbuildfile_init
 run.cmd init -w as init
 @response init
   rc.ok
-  file.exists WsBuildfile
+  file.exists Satriafile
+  file.contains Satriafile use.workspace
+  file.absent WsBuildfile
   file.absent Buildfile.ws
 @end
 
 # 4. init -w menolak bila nama lama sudah ada dan menyarankan rename.
 work.new wsbuildfile_init_legacy
-file.write Buildfile.ws <<T
+file.write WsBuildfile <<T
 use workspace
 projects = app
 T
@@ -44,5 +49,5 @@ run.cmd init -w as reject
 @response reject
   rc.fail
   out.contains "rename"
-  file.absent WsBuildfile
+  file.absent Satriafile
 @end

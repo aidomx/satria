@@ -28,6 +28,7 @@
 #include "../portability.h"
 #include "../util.h"
 #include "cmds_internal.h"
+#include "../uses/workspace.h"
 #include "../prof/prof.h" /* profMark: audit overhead ws-faststate */
 #include "../cache/state_blob.h"
 #include <stdarg.h>
@@ -250,7 +251,7 @@ void wsFastStateSave(struct DepCache *dc, const Config *c, const List *srcs, con
   char cwd[WS_PATH_LEN];
   if (!fsGetCwd(cwd, sizeof(cwd))) return;
   cmdsStatMemoSetCwd();
-  const char *bf = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *bf = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   const char *tgt = (!libOnly && target && *target) ? target : "-";
   if (hasSpace(cwd) || hasSpace(bf) || hasSpace(tgt)) return; /* format whitespace-delimited */
   wsWriteSrcSnapshot(srcs); /* snapshot daftar source utk workspace_log */
@@ -473,7 +474,7 @@ static bool wsFastStateValidLib(const char *buildfilePath, const char *cwd) {
   int nst = 0;
   if (!libCacheLoad(&m, &st, &nst)) return false;
   profMark("fs-load"); /* profil: baca lib.cache (meta + daftar stamp) */
-  const char *want = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *want = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   if (strcmp(m.cwd, cwd) != 0 || !m.buildfile[0] || strcmp(m.buildfile, want) != 0) {
     libCacheMetaFree(&m);
     free(st);
@@ -590,7 +591,7 @@ bool wsFastStateValidOut(const char *buildfilePath, bool libOnly, bool *routeOk)
   size_t tn = 0, tp = 0;
   if (!proj || !stateBlobGet(proj, "ws.state", &tb, &tn)) return false;
 
-  const char *want = buildfilePath && *buildfilePath ? buildfilePath : "Buildfile";
+  const char *want = buildfilePath && *buildfilePath ? buildfilePath : SATRIA_FILENAME;
   char line[SATRIA_MAX_PATH * 6];
   bool ok = stateBufGets(tb, tn, &tp, line, sizeof(line)) != NULL;
   if (ok) {

@@ -12,7 +12,7 @@ The desired direction is therefore:
 
 ```text
 more capability inside satria
-less boilerplate in Buildfile
+less boilerplate in Satriafile
 ```
 
 ## Convention first

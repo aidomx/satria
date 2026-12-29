@@ -730,23 +730,53 @@ int workspaceRun(const char *cmd, int jobs, const char *only, const char *releas
   if (profOn()) profReport(); /* profil: tutup blok post-phase */
   return rc;
 }
+/* File project single di cwd: Satriafile (tanpa `use workspace`) diutamakan,
+   lalu nama lama `Buildfile` dengan peringatan deprecasi. NULL bila yang ada
+   hanya workspace atau tidak ada file. */
+const char *projectConfigFileName(void) {
+  if (fsFileExists(SATRIA_FILENAME)) {
+    if (useFileMode(SATRIA_FILENAME) == USE_WORKSPACE) return NULL;
+    return SATRIA_FILENAME;
+  }
+  if (fsFileExists(PROJECT_FILENAME_LEGACY)) {
+    static bool warned;
+    if (!warned) {
+      warned = true;
+      fprintf(stderr, "satria: warning: '%s' is deprecated; rename it to '%s'\n",
+              PROJECT_FILENAME_LEGACY, SATRIA_FILENAME);
+    }
+    return PROJECT_FILENAME_LEGACY;
+  }
+  return NULL;
+}
+
+/* File workspace di cwd: Satriafile (dengan `use workspace`) diutamakan, lalu
+   nama lama WsBuildfile / Buildfile.ws / Buildfile.workspace. Diam (tanpa
+   peringatan); workspaceFileName yang memperingatkan saat benar-benar dipakai. */
+const char *workspaceConfigFileName(void) {
+  if (fsFileExists(SATRIA_FILENAME)) {
+    if (useFileMode(SATRIA_FILENAME) == USE_WORKSPACE) return SATRIA_FILENAME;
+    return NULL;
+  }
+  static const char *legacy[] = {WORKSPACE_FILENAME_LEGACY_WS, WORKSPACE_FILENAME_LEGACY_OLD,
+                                 WORKSPACE_FILENAME_LEGACY_OLDER};
+  for (size_t i = 0; i < sizeof(legacy) / sizeof(legacy[0]); i++)
+    if (fsFileExists(legacy[i])) return legacy[i];
+  return NULL;
+}
+
 const char *workspaceFileName(void) {
-  if (fsFileExists(WORKSPACE_FILENAME)) return WORKSPACE_FILENAME;
+  const char *name = workspaceConfigFileName();
+  if (!name || strcmp(name, SATRIA_FILENAME) == 0) return name;
   /* Nama lama tetap didukung selama masa transisi, tapi beri tahu sekali
      per proses agar repo lama segera rename (bukan gagal diam-diam). */
   static bool warned;
-  const char *old = NULL;
-  if (fsFileExists(WORKSPACE_FILENAME_DEPRECATED)) old = WORKSPACE_FILENAME_DEPRECATED;
-  else if (fsFileExists(WORKSPACE_FILENAME_LEGACY)) old = WORKSPACE_FILENAME_LEGACY;
-  if (old) {
-    if (!warned) {
-      warned = true;
-      fprintf(stderr, "satria: warning: '%s' is deprecated; rename it to '%s'\n", old,
-              WORKSPACE_FILENAME);
-    }
-    return old;
+  if (!warned) {
+    warned = true;
+    fprintf(stderr, "satria: warning: '%s' is deprecated; rename it to '%s'\n", name,
+            SATRIA_FILENAME);
   }
-  return NULL;
+  return name;
 }
 bool workspaceFileExists(void) {
   return workspaceFileName() != NULL;

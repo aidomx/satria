@@ -54,4 +54,10 @@ const char *useLineLangArg(const char *text);
    alias). Dipakai parser untuk membuang barisnya dari aliran konfigurasi. */
 bool useLineKnown(const char *text);
 
+/* Mode file konfigurasi dibaca dari baris `use` pertama yang dikenal:
+   USE_WORKSPACE untuk `use workspace...`, USE_PROJECT untuk `use project` /
+   `use alias` (termasuk dengan bahasa), USE_NONE bila tidak ada baris `use`
+   atau file tidak bisa dibuka. Dipakai discovery `Satriafile`. */
+UseMode useFileMode(const char *path);
+
 #endif /* SATRIA_V0_1_0_USES_H */
