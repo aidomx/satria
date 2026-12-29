@@ -23,6 +23,7 @@ Dokumen desain satria.
 | [cli.md](cli.md) | Perintah CLI mandiri: `self-upgrade`, `self-uninstall`, bantuan `cmd.txt` |
 | [workspace.md](workspace.md) | `WsBuildfile`, build selektif `-w`, cdeps, release workspace |
 | [cdeps_group.md](cdeps_group.md) | Grup `cdeps` level atas: flag, index-group, penolakan key tak dikenal |
+| [hybrid.md](hybrid.md) | Rancangan multibahasa dalam satu proyek (`lang = c, cpp`, compiler/std per bahasa) — belum diimplementasikan |
 | [convert.md](convert.md) | Konversi Ninja/Makefile (`-xf`, `-xcf`) |
 | [diagnostics.md](diagnostics.md) | Warna output compiler, `NO_COLOR`, `SATRIA_NO_COLOR` |
 

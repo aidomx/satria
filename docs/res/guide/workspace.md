@@ -214,6 +214,33 @@ providers transitively (across cdeps cycles too). The expanded lines win over
 nothing: any explicit
 `headers`/`library` you also write stays valid and is not duplicated.
 
+#### Grouped cdeps
+
+A top-level `cdeps = {a,b}, {b,c}` line declares mutual dependencies without
+repeating both sides. Every member of a group depends on every other member,
+groups can be separated by commas or spaces, and the number of members is not
+limited. Per-project `a.cdeps = b` lines can be mixed with groups; relations
+are merged without duplicates:
+
+```text
+cdeps = {core,bade}, {bade,utils}
+```
+
+A group with fewer than two different projects, an unknown project name, an
+empty name, or a missing `}` fails the parse with the `Satriafile` line number.
+
+#### Order of cdeps
+
+Synthesis walks `cdeps` in declaration order. On GNU/ELF toolchains (GCC or
+Clang using GNU ld, including MinGW) satria wraps cdeps library paths in
+`-Wl,--start-group` / `-Wl,--end-group`, so static archive order and cyclic
+static dependencies do not make the link fail. On macOS (`ld64`) that option
+is not available: satria falls back to `-Wl,-force_load,<archive>` for each
+cdeps archive, loading every member so order and cycles do not matter (the
+binary may include unused members). MSVC `link.exe` resolves libraries
+regardless of order. Inside a top-level group, members are expanded in the
+order they are written.
+
 Packaging a project's files can reference another project's build outputs;
 such references do NOT order the build by themselves. Declare the order with
 `<project>.depends_on = <other>` (the list order of `projects` is not enough when a

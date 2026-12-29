@@ -129,6 +129,10 @@ typedef struct {
   List headerInternal; /* dipantau sebagai input build (jalur cepat fingerprint), TIDAK jadi -I */
   List headerPublic;   /* tiap entri jadi -I<entry> */
   List libraries;      /* library aktif: flat + platform yang dipilih */
+  /* Provenance cdeps: path library yang ditambahkan oleh ekspansi cdeps.
+     Linker memakainya untuk membungkus arsip cdeps dalam group (GNU/ELF)
+     agar urutan/relasi siklik tidak membuat link gagal. */
+  List cdepsLibs;
   List compilers; /* yang pertama tersedia menang */
 
   /*
@@ -298,6 +302,9 @@ bool loadConfigEx(Config *c, const char *path, bool cacheWrite);
  * setelah seluruh baris diterapkan (lihat urutan di uses/workspace.c).
  */
 void configApplyLine(Config *c, const char *key, const char *value);
+
+/* true bila `lib` adalah path library yang berasal dari cdeps. */
+bool configIsCdepsLib(const Config *c, const char *lib);
 
 /*
  * configFinalize — terapkan konvensi proyek standar pada Config yang sudah

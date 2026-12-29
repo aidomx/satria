@@ -26,8 +26,9 @@
    14: pack.optimize (release.optimize)
    13: background (design/background.md)
    12: embedded.key + embedded.type (design/embedded.md)
+   20: cdepsLibs (provenance group linker cdeps)
    11: ... 10: defines + suffix flags/library/headers/std */
-#define CONFIG_CACHE_VERSION 19u /* +{user} path expansion */
+#define CONFIG_CACHE_VERSION 20u /* +cdepsLibs */
 #define CONFIG_CACHE_DIR ".satria"
 #define CONFIG_CACHE_FILE "startup.state"
 
@@ -153,31 +154,29 @@ static bool cacheWriteConfig(FILE *fp, const Config *c) {
   if (!cacheWriteString(fp, c->root) || !cacheWriteList(fp, &c->sources) ||
       !cacheWriteList(fp, &c->flags) || !cacheWriteList(fp, &c->headerInternal) ||
       !cacheWriteList(fp, &c->headerPublic) || !cacheWriteList(fp, &c->libraries) ||
-      !cacheWriteList(fp, &c->compilers) || !cacheWriteList(fp, &c->defines) ||
-      !cacheWriteString(fp, c->std) || !cacheWriteString(fp, c->cc) ||
-      !cacheWriteString(fp, c->extension) ||
+      !cacheWriteList(fp, &c->cdepsLibs) || !cacheWriteList(fp, &c->compilers) ||
+      !cacheWriteList(fp, &c->defines) || !cacheWriteString(fp, c->std) ||
+      !cacheWriteString(fp, c->cc) || !cacheWriteString(fp, c->extension) ||
       !cacheWriteString(fp, c->target) || !cacheWriteU8(fp, cleanBuild) ||
       !cacheWriteU8(fp, cleanCompdb) || !cacheWriteU8(fp, progress) ||
-      !cacheWriteU8(fp, progressError) ||      !cacheWriteU8(fp, foreground) ||
-      !cacheWriteU8(fp, logEnabled) ||
-      !cacheWriteU8(fp, background) ||
-      !cacheWriteU8(fp, binary) || !cacheWriteString(fp, c->outBinaryName) ||
-      !cacheWriteString(fp, c->outBinaryDir) || !cacheWriteString(fp, c->outBuildDir) ||
-      !cacheWriteString(fp, c->outCompileCommands) || !cacheWriteString(fp, c->outLibName) ||
-      !cacheWriteString(fp, c->outLibDir) || !cacheWriteU8(fp, c->libRequested ? 1 : 0) ||
-      !cacheWriteU8(fp, c->libStatic ? 1 : 0) || !cacheWriteU8(fp, c->libShared ? 1 : 0) ||
-      !cacheWriteList(fp, &c->excludes) || !cacheWriteString(fp, c->pack.name) ||
-      !cacheWriteString(fp, c->pack.version) || !cacheWriteList(fp, &c->pack.files) ||
-      !cacheWriteString(fp, c->pack.output) || !cacheWriteString(fp, c->pack.compress) ||
-      !cacheWriteU8(fp, c->pack.optimize ? 1 : 0) ||
+      !cacheWriteU8(fp, progressError) || !cacheWriteU8(fp, foreground) ||
+      !cacheWriteU8(fp, logEnabled) || !cacheWriteU8(fp, background) || !cacheWriteU8(fp, binary) ||
+      !cacheWriteString(fp, c->outBinaryName) || !cacheWriteString(fp, c->outBinaryDir) ||
+      !cacheWriteString(fp, c->outBuildDir) || !cacheWriteString(fp, c->outCompileCommands) ||
+      !cacheWriteString(fp, c->outLibName) || !cacheWriteString(fp, c->outLibDir) ||
+      !cacheWriteU8(fp, c->libRequested ? 1 : 0) || !cacheWriteU8(fp, c->libStatic ? 1 : 0) ||
+      !cacheWriteU8(fp, c->libShared ? 1 : 0) || !cacheWriteList(fp, &c->excludes) ||
+      !cacheWriteString(fp, c->pack.name) || !cacheWriteString(fp, c->pack.version) ||
+      !cacheWriteList(fp, &c->pack.files) || !cacheWriteString(fp, c->pack.output) ||
+      !cacheWriteString(fp, c->pack.compress) || !cacheWriteU8(fp, c->pack.optimize ? 1 : 0) ||
       !cacheWriteString(fp, c->pack.checksum) || !cacheWriteString(fp, c->pack.format) ||
       !cacheWriteString(fp, c->pack.debMaintainer) ||
       !cacheWriteString(fp, c->pack.debDescription) ||
       !cacheWriteString(fp, c->pack.debInstallPrefix) ||
       !cacheWriteString(fp, c->pack.debArchitecture) ||
       !cacheWriteU8(fp, c->pack.requested ? 1 : 0) || !cacheWriteU8(fp, c->langCpp ? 1 : 0) ||
-      !cacheWriteU8(fp, c->langDeclared ? 1 : 0) ||
-      !cacheWriteSfx(fp, c) || !cacheWriteU32(fp, (uint32_t)c->embCount))
+      !cacheWriteU8(fp, c->langDeclared ? 1 : 0) || !cacheWriteSfx(fp, c) ||
+      !cacheWriteU32(fp, (uint32_t)c->embCount))
     return false;
 
   for (int i = 0; i < c->embCount; i++)
@@ -195,16 +194,15 @@ static bool cacheReadConfig(FILE *fp, Config *c) {
 
   if (!cacheReadString(fp, c->root, sizeof(c->root)) || !cacheReadList(fp, &c->sources) ||
       !cacheReadList(fp, &c->flags) || !cacheReadList(fp, &c->headerInternal) ||
-      !cacheReadList(fp, &c->headerPublic) ||      !cacheReadList(fp, &c->libraries) ||
-      !cacheReadList(fp, &c->compilers) || !cacheReadList(fp, &c->defines) ||
-      !cacheReadString(fp, c->std, sizeof(c->std)) || !cacheReadString(fp, c->cc, sizeof(c->cc)) ||
+      !cacheReadList(fp, &c->headerPublic) || !cacheReadList(fp, &c->libraries) ||
+      !cacheReadList(fp, &c->cdepsLibs) || !cacheReadList(fp, &c->compilers) ||
+      !cacheReadList(fp, &c->defines) || !cacheReadString(fp, c->std, sizeof(c->std)) ||
+      !cacheReadString(fp, c->cc, sizeof(c->cc)) ||
       !cacheReadString(fp, c->extension, sizeof(c->extension)) ||
       !cacheReadString(fp, c->target, sizeof(c->target)) || !cacheReadU8(fp, &cleanBuild) ||
       !cacheReadU8(fp, &cleanCompdb) || !cacheReadU8(fp, &progress) ||
       !cacheReadU8(fp, &progressError) || !cacheReadU8(fp, &foreground) ||
-      !cacheReadU8(fp, &logEnabled) ||
-      !cacheReadU8(fp, &background) ||
-      !cacheReadU8(fp, &binary) ||
+      !cacheReadU8(fp, &logEnabled) || !cacheReadU8(fp, &background) || !cacheReadU8(fp, &binary) ||
       !cacheReadString(fp, c->outBinaryName, sizeof(c->outBinaryName)) ||
       !cacheReadString(fp, c->outBinaryDir, sizeof(c->outBinaryDir)) ||
       !cacheReadString(fp, c->outBuildDir, sizeof(c->outBuildDir)) ||
@@ -226,8 +224,8 @@ static bool cacheReadConfig(FILE *fp, Config *c) {
       !cacheReadString(fp, c->pack.debInstallPrefix, sizeof(c->pack.debInstallPrefix)) ||
       !cacheReadString(fp, c->pack.debArchitecture, sizeof(c->pack.debArchitecture)) ||
       !cacheReadU8(fp, &packRequested) || !cacheReadU8(fp, &langCpp) ||
-      !cacheReadU8(fp, &langDeclared) || !cacheReadSfx(fp, c) ||
-      !cacheReadU32(fp, &embCount) || embCount > MAX_EMBEDDED)
+      !cacheReadU8(fp, &langDeclared) || !cacheReadSfx(fp, c) || !cacheReadU32(fp, &embCount) ||
+      embCount > MAX_EMBEDDED)
     return false;
   c->pack.requested = packRequested != 0;
   c->pack.optimize = packOptimize != 0;

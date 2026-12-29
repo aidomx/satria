@@ -21,8 +21,9 @@
    SATRIA_FILENAME. */
 #define WORKSPACE_FILENAME SATRIA_FILENAME
 
-/* Batas model workspace (dipakai workspace.c & profile workspace=). */
-#define WS_MAX_PROJECTS 16
+/* Batas model workspace (dipakai workspace.c & profile workspace=).
+   Cukup besar untuk workspace dengan banyak proyek cdeps siklik. */
+#define WS_MAX_PROJECTS 64
 #define WS_MAX_RELEASES 8
 
 /* Nama lama — masih dibaca dengan peringatan deprecasi agar proyek lama tetap

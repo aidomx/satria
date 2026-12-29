@@ -98,6 +98,7 @@ project's own `include/`. `auto` means `I.` only when that folder exists.
 | `library` | Libraries used when linking. |
 | `library.<platform>` | Libraries used on that platform only. |
 | `<project>.cdeps` | Workspace only. Depends on other projects by name. Adds the dependency's library and public headers to this project. |
+| `cdeps` | Workspace only, top level. Group form `cdeps = {a,b}, {b,c}`: every member depends on every other member (two-way). Merged with per-project `<project>.cdeps` without duplicates. |
 | `<project>.depends_on` | Workspace only. Builds the named projects first. |
 
 ## Outputs

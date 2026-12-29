@@ -290,6 +290,13 @@ static void configFinalizeSuffix(Config *c) {
  * setelah cc terpilih (design/flags.md §3: paling spesifik, berlaku
  * terakhir). Idempotent via ccSuffixDone.
  */
+bool configIsCdepsLib(const Config *c, const char *lib) {
+  if (!c || !lib) return false;
+  for (int i = 0; i < c->cdepsLibs.count; i++)
+    if (strcmp(c->cdepsLibs.items[i], lib) == 0) return true;
+  return false;
+}
+
 void configApplyCompilerSuffix(Config *c) {
   if (!c || c->ccSuffixDone || !c->cc[0]) return;
   c->ccSuffixDone = true; /* idempotent: resolveCompiler bisa dipanggil ulang */

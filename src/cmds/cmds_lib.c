@@ -1666,6 +1666,7 @@ bool cmdsBuildLibraryEx2(const Config *c, const List *srcs, bool linkPathLibs,
       }
       for (int i = 0; i < c->libraries.count; i++)
         n += strlen(c->libraries.items[i]) + 8;
+      n += 64 + (size_t)c->cdepsLibs.count * 24; /* link group/force_load cdeps */
       char *cmd = malloc(n);
       if (compilerIsMSVC(c)) {
         char *p = cmd;
@@ -1705,16 +1706,32 @@ bool cmdsBuildLibraryEx2(const Config *c, const List *srcs, bool linkPathLibs,
         }
         strcat(cmd, " -o ");
         strcat(cmd, target);
+#ifdef __APPLE__
+        bool cdepsForce = true, canGroup = false;
+#else
+        bool cdepsForce = false, canGroup = !compilerIsMSVC(c);
+#endif
+        bool cdepsGroup = false;
         for (int i = 0; i < c->libraries.count; i++) {
           const char *lib = c->libraries.items[i];
+          bool isPath = strchr(lib, '/') || strchr(lib, '\\');
           /* Fase library workspace: artifact proyek lain dilewati (belum
              tentu ada); simbol lintas diselesaikan saat link binary. */
-          if (!linkPathLibs && (strchr(lib, '/') || strchr(lib, '\\'))) continue;
+          if (!linkPathLibs && isPath) continue;
+          if (cdepsForce && isPath && configIsCdepsLib(c, lib)) {
+            strcat(cmd, " -Wl,-force_load,");
+            strcat(cmd, lib);
+            continue;
+          }
+          if (canGroup && !cdepsGroup && configIsCdepsLib(c, lib)) {
+            strcat(cmd, " -Wl,--start-group");
+            cdepsGroup = true;
+          }
           strcat(cmd, " ");
           /* Explicit workspace artifact paths (e.g. ../ruka/lib/libruka.a)
              must be passed directly to the linker. Only logical/system
              library names use -l. */
-          if (strchr(lib, '/') || strchr(lib, '\\')) {
+          if (isPath) {
             strcat(cmd, lib);
           } else {
             if (lib[0] == '-' || lib[0] == 'l')
@@ -1724,6 +1741,7 @@ bool cmdsBuildLibraryEx2(const Config *c, const List *srcs, bool linkPathLibs,
             strcat(cmd, lib);
           }
         }
+        if (cdepsGroup) strcat(cmd, " -Wl,--end-group");
       }
       sharedCmd = cmd;
       sharedSlot = nph;

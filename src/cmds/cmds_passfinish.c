@@ -302,6 +302,7 @@ int cmdsBuildPassFinish(CmdsPassTail *t) {
     if (objectPathFor(&c, srcs.items[i], obj, sizeof(obj))) n += strlen(obj) + 2;
   for (int i = 0; i < c.libraries.count; i++)
     n += strlen(c.libraries.items[i]) + 8;
+  n += 64 + (size_t)c.cdepsLibs.count * 24; /* link group/force_load cdeps */
   if (useStaticArchive) n += strlen(staticLib) + 64;
 
   char *cmd = malloc(n);
@@ -359,12 +360,33 @@ int cmdsBuildPassFinish(CmdsPassTail *t) {
     /* Driver C (compiler = gcc eksplisit) + source C++: runtime libstdc++
        harus di-link manual; driver C++ (g++/cl) sudah membawanya sendiri. */
     if (c.langCpp && !compilerIsCppDriver(&c)) strcat(cmd, " -lstdc++");
+    /* Arsip cdeps bisa siklik dan saling membutuhkan; group linker (GNU/ELF)
+       membuat urutan deklarasi tidak menentukan hasil link. macOS ld64 tidak
+       mendukung --start-group: fallback -Wl,-force_load per arsip cdeps agar
+       semua anggota dimuat dan urutan/siklus tidak menggagalkan link. MSVC
+       link.exe sudah iteratif. */
+#ifdef __APPLE__
+    bool cdepsForce = true, canGroup = false;
+#else
+    bool cdepsForce = false, canGroup = !compilerIsMSVC(&c);
+#endif
+    bool cdepsGroup = false;
     for (int i = 0; i < c.libraries.count; i++) {
       const char *lib = c.libraries.items[i];
+      bool isPath = strchr(lib, '/') || strchr(lib, '\\');
+      if (cdepsForce && isPath && configIsCdepsLib(&c, lib)) {
+        strcat(cmd, " -Wl,-force_load,");
+        strcat(cmd, lib);
+        continue;
+      }
+      if (canGroup && !cdepsGroup && configIsCdepsLib(&c, lib)) {
+        strcat(cmd, " -Wl,--start-group");
+        cdepsGroup = true;
+      }
       /* "ssl" -> -lssl, "lm" -> -lm (leading 'l' sudah termasuk, seperti "I."
          di headers); entri yang sudah diawali '-' diteruskan apa adanya */
       strcat(cmd, " ");
-      if (strchr(lib, '/') || strchr(lib, '\\')) {
+      if (isPath) {
         /* Workspace project-library resolution may provide an explicit
            artifact path (../project/lib/libname.a). Do not turn it into
            -l../...; pass the path directly to the linker. */
@@ -377,6 +399,7 @@ int cmdsBuildPassFinish(CmdsPassTail *t) {
         strcat(cmd, lib);
       }
     }
+    if (cdepsGroup) strcat(cmd, " -Wl,--end-group");
   }
 
   /* Output link = <outBinaryDir>/<outBinaryName> (MSVC /OUT dan gcc -o sama).

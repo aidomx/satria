@@ -301,8 +301,10 @@ void wsApplyCdeps(const WsModel *m, const WsProject *p, Config *c) {
     int di = wsFindProject(m, deps.items[j]);
     const WsProject *dep = &m->projects[di];
     char mapped[WS_LINE_LEN];
-    if (wsLibraryValue(m, p, dep->name, mapped, sizeof(mapped)))
+    if (wsLibraryValue(m, p, dep->name, mapped, sizeof(mapped))) {
       configApplyLine(c, "library", mapped);
+      if (!wsListHas(&c->cdepsLibs, mapped)) listAdd(&c->cdepsLibs, mapped);
+    }
     List depHeaders = {0};
     wsProjectHeaderDirs(dep, &depHeaders);
     if (depHeaders.count > 0) {

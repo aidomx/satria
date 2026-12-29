@@ -110,6 +110,11 @@ aktif (`src/`). Rujukan bukti berupa berkas source dan tes yang benar-benar ada.
 - [packaging CI](../.github/workflows/tests-manual.yml) — workflow manual
   Windows/MSVC: bootstrap→self-host→unit suite→smoke `pack.optimize`.
 
+## 📝 Rancangan
+
+- [hybrid.md](hybrid.md) — rancangan multibahasa per sumber dalam satu proyek
+  (`lang = c, cpp`, `compiler`, `std` per bahasa). Belum diimplementasikan.
+
 ## 🔶 Implement sebagian
 
 - [unit_test.md](unit_test.md) — runner `scripts/unit.sh` (konsumen tipis
