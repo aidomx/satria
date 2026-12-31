@@ -175,8 +175,10 @@ int satriaRun(int argc, const char *argv[]) {
 
   /* Resolusi file konfigurasi default: `Satriafile` diutamakan, dan mode
      project/workspace ditentukan oleh baris `use project` / `use workspace`
-     di dalamnya. Nama lama (Buildfile, WsBuildfile, Buildfile.ws,
-     Buildfile.workspace) tetap dibaca dengan peringatan deprecasi. */
+     di dalamnya. Mode workspace hanya lewat `-w`; `satria` tanpa `-w` untuk
+     workspace ditolak dengan petunjuk flag. Nama lama (Buildfile, WsBuildfile,
+     Buildfile.ws, Buildfile.workspace) tetap dibaca dengan peringatan
+     deprecasi. */
   bool cfgCmd =
       (bs.cmd == CMD_BUILD || bs.cmd == CMD_CLEAN || bs.cmd == CMD_RELEASE ||
        bs.cmd == CMD_WATCH);
@@ -185,7 +187,13 @@ int satriaRun(int argc, const char *argv[]) {
     bool satriaFile = bs.have_f ? strcmp(bs.buildfile, SATRIA_FILENAME) == 0
                                 : fsFileExists(SATRIA_FILENAME);
     if (satriaFile && useFileMode(SATRIA_FILENAME) == USE_WORKSPACE) {
-      bs.want_workspace = true;
+      if (!bs.want_workspace) {
+        fprintf(stderr, "satria: '%s' adalah workspace (use workspace)\n"
+                        "        gunakan 'satria -w' untuk workspace\n",
+                SATRIA_FILENAME);
+        bootstrapCleanup(&bs);
+        return 2;
+      }
       haveCfg = true;
     } else if (!bs.want_workspace && !bs.have_f) {
       const char *pf = projectConfigFileName();

@@ -6,9 +6,9 @@ A workspace groups multiple satria projects under one top-level Satriafile.
 
 The configuration file is called **`Satriafile`**. The mode is declared
 inside the file with the first `use` line: `use project` for a single project,
-`use workspace` for a workspace. Plain `satria` detects the mode from that
-line — `-w` still works for workspaces. `satria init` and `satria init -w`
-write that name.
+`use workspace` for a workspace. Use `satria` for a single project and
+`satria -w` for a workspace — plain `satria` rejects `use workspace`.
+`satria init` and `satria init -w` write that name.
 
 Legacy names `WsBuildfile`, `Buildfile` (single-project), `Buildfile.ws`, and
 `Buildfile.workspace` are still read during the transition window, printing a

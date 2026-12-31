@@ -48,7 +48,7 @@ satria profile binary=DIR [jobs=N] [--report FILE]
 satria version    # display satria version
 satria help       # display help
 ```
-Without arguments, `satria` looks for a `Satriafile`. The mode is declared inside the file: `use project` for a single project, `use workspace` for a multi-project workspace — no `-w` needed. The old names `Buildfile` and `WsBuildfile` (plus `Buildfile.ws` and `Buildfile.workspace`) are still read with a deprecation warning; rename them to `Satriafile`.
+Without arguments, `satria` builds a single project from `Satriafile` (`use project`). A multi-project workspace (`use workspace`) requires `satria -w`. The old names `Buildfile` and `WsBuildfile` (plus `Buildfile.ws` and `Buildfile.workspace`) are still read with a deprecation warning; rename them to `Satriafile`.
 
 ## Satriafile
 For a standard project — a `src/` folder (and an optional `include/` folder) — a single line is enough; the rest follows satria conventions:

@@ -1,8 +1,8 @@
-# Satriafile adalah nama default: `use project` = satu project,
-# `use workspace` = workspace (terdeteksi otomatis tanpa -w).
+# Satriafile adalah nama default: `use project` = satu project (satria),
+# `use workspace` = workspace (harus pakai `satria -w`).
 @suite project
 @requires cold posix
-@purpose "Satriafile default + deteksi mode dari baris use"
+@purpose "Satriafile default + mode workspace wajib -w"
 
 # 1. init single menulis Satriafile berisi `use project`.
 work.new satriafile_init
@@ -40,7 +40,7 @@ run.cmd init -w as initw
   file.contains Satriafile use.workspace
 @end
 
-# 4. `use workspace` di Satriafile terdeteksi otomatis tanpa -w.
+# 4. `use workspace` di Satriafile menolak `satria` tanpa -w; `-w` wajib.
 work.new satriafile_ws
 file.write Satriafile <<T
 use workspace c
@@ -52,6 +52,11 @@ int main(void) { printf("auto\n"); return 0; }
 T
 run.cmd -j2 build as autows
 @response autows
+  rc.fail
+  out.contains "satria -w"
+@end
+run.cmd -j2 -w build as wsbuild
+@response wsbuild
   rc.ok
   out.contains "app"
   out.not-contains "deprecated"

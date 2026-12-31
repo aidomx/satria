@@ -177,12 +177,12 @@ Examples:
 ---workspace
 Workspace commands (Satriafile with `use workspace`)
 
-Mode is detected from the `use` line inside Satriafile: `use project` or
-`use workspace`. Plain `satria` runs the workspace when Satriafile starts
-with `use workspace`; `-w` still works and also reads legacy names.
-Legacy names `WsBuildfile`, `Buildfile` (single-project), `Buildfile.ws`,
-and `Buildfile.workspace` are still read with a one-time deprecation
-warning; rename them to Satriafile.
+The `use` line inside Satriafile declares the mode: `use project` for a
+single project (plain `satria`) and `use workspace` for a workspace
+(`satria -w`). Plain `satria` rejects a workspace Satriafile. Legacy names
+`WsBuildfile`, `Buildfile` (single-project), `Buildfile.ws`, and
+`Buildfile.workspace` are still read with a one-time deprecation warning;
+rename them to Satriafile.
 
 satria -w                Build (and release) every declared project
 satria -w <name>         Build <name> and its dependency closure
